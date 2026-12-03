@@ -1,0 +1,12 @@
+# APKs do aplicativo
+
+Versão **1.2.0** (código 3), gerada a partir do código desta pasta (`etapa_4/software/app`), com o servidor na nuvem como padrão e o Firebase ativo para o aviso por *push*.
+
+| Arquivo | Para qual celular |
+|---|---|
+| `SysCare.apk` | Celulares Android de 64 bits (a maioria dos atuais) |
+| `SysCare-celular-antigo.apk` | Celulares de 32 bits, como o Samsung A01 Core usado nos testes; também funciona na maior parte dos celulares de 64 bits |
+
+É preciso Android 7 ou mais novo. Se o celular disser que o aplicativo não é compatível, instale o outro arquivo. A versão instala por cima da anterior sem perder o login.
+
+Os dois arquivos são assinados com a chave de depuração do ambiente de desenvolvimento, como nas versões de teste anteriores. Por isso servem para instalação direta (fora da Play Store).
