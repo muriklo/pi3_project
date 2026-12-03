@@ -11,6 +11,24 @@ DateTime? _dataOuNula(Object? texto) => texto == null ? null : _data(texto as St
 
 double? _real(Object? v) => (v as num?)?.toDouble();
 
+/// Como este celular e usado. Decisao de 19/11/2026: cada aparelho tem um
+/// papel so, para ficar claro quem ouve a pulseira e quem recebe o alerta.
+enum PapelCelular {
+  /// Fica perto de quem usa a pulseira: ouve o radio e envia os alertas.
+  /// Nao toca sirene nem recebe push.
+  pessoa,
+
+  /// Celular de quem cuida: recebe o push e atende o alerta. Nao ouve o radio.
+  responsavel;
+
+  static PapelCelular? deNome(String? nome) {
+    for (final p in values) {
+      if (p.name == nome) return p;
+    }
+    return null;
+  }
+}
+
 class Usuario {
   const Usuario({required this.id, required this.email, required this.nome});
 

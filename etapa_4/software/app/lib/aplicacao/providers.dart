@@ -62,6 +62,31 @@ final apiProvider = Provider<ApiSysCare>(
 );
 
 // ---------------------------------------------------------------------------
+// Papel deste celular.
+// ---------------------------------------------------------------------------
+final papelProvider = NotifierProvider<PapelControle, PapelCelular?>(PapelControle.new);
+
+/// Liga e desliga a escuta e o push conforme o papel: o celular da pessoa so
+/// ouve e envia; o do responsavel so recebe.
+class PapelControle extends Notifier<PapelCelular?> {
+  @override
+  PapelCelular? build() => ref.read(preferenciasProvider).papel;
+
+  Future<void> definir(PapelCelular papel) async {
+    await ref.read(preferenciasProvider).salvarPapel(papel);
+    state = papel;
+    switch (papel) {
+      case PapelCelular.pessoa:
+        await ref.read(registroPushProvider).remover();
+        await ref.read(receptorProvider.notifier).ligar();
+      case PapelCelular.responsavel:
+        await ref.read(receptorProvider.notifier).desligar();
+        await ref.read(registroPushProvider).registrar();
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Sessao.
 // ---------------------------------------------------------------------------
 final sessaoProvider = NotifierProvider<SessaoControle, SessaoSalva?>(SessaoControle.new);
@@ -91,6 +116,7 @@ class SessaoControle extends Notifier<SessaoSalva?> {
     await ref.read(registroPushProvider).remover();
     await ref.read(preferenciasProvider).limpar();
     await ref.read(cofreProvider).apagar();
+    ref.invalidate(papelProvider);
     state = null;
   }
 

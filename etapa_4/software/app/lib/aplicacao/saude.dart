@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:universal_ble/universal_ble.dart' show AvailabilityState;
 
+import '../dominio/modelos.dart';
 import 'providers.dart';
 import 'push.dart';
 import 'receptor.dart';
@@ -53,46 +54,58 @@ final saudeProvider = FutureProvider.autoDispose<List<ItemSaude>>((ref) async {
   final push = ref.read(pushProvider);
   final pushRegistrado = push.ativo && ref.read(preferenciasProvider).pushId != null;
 
+  // Cada papel so confere o que usa: o celular da pessoa ouve e envia; o do
+  // responsavel recebe. Sem papel escolhido, mostra tudo.
+  final papel = ref.watch(papelProvider);
+  final daPessoa = papel != PapelCelular.responsavel;
+  final doResponsavel = papel != PapelCelular.pessoa;
+
   final itens = <ItemSaude>[
-    ItemSaude(
-      'Escuta neste celular',
-      escutando,
-      switch (varredura) {
-        EstadoVarredura.escutando => 'Ouvindo as pulseiras.',
-        EstadoVarredura.desligado => 'Desligada: este celular não vai alarmar.',
-        _ => ref.read(receptorProvider).motivo ?? 'Verificando...',
-      },
-      rotuloAcao: escutando ? null : 'Ligar',
-      acao: escutando ? null : receptor.ligar,
-    ),
-    ItemSaude(
-      'Bluetooth',
-      bluetooth == AvailabilityState.poweredOn,
-      bluetooth == AvailabilityState.poweredOn ? 'Ligado.' : 'Desligado ou indisponível.',
-    ),
-    ItemSaude(
-      'Permissão de Bluetooth e localização',
-      permissoes,
-      permissoes ? 'Concedida.' : 'Sem ela o celular não ouve a pulseira.',
-      rotuloAcao: permissoes ? null : 'Permitir',
-      acao: permissoes
-          ? null
-          : () async {
-              try {
-                await ble.pedirPermissoes();
-              } catch (_) {}
-              atualizar();
-            },
-    ),
-    ItemSaude(
-      'Localização (GPS)',
-      gps,
-      gps ? 'Disponível.' : 'Desligada: os alertas vão sem a posição.',
-    ),
+    if (daPessoa) ...[
+      ItemSaude(
+        'Escuta da pulseira',
+        escutando,
+        switch (varredura) {
+          EstadoVarredura.escutando => 'Este celular está ouvindo as pulseiras.',
+          EstadoVarredura.desligado => 'Desligada: as quedas não serão enviadas.',
+          _ => ref.read(receptorProvider).motivo ?? 'Verificando...',
+        },
+        rotuloAcao: escutando ? null : 'Ligar',
+        acao: escutando ? null : receptor.ligar,
+      ),
+      ItemSaude(
+        'Bluetooth',
+        bluetooth == AvailabilityState.poweredOn,
+        bluetooth == AvailabilityState.poweredOn ? 'Ligado.' : 'Desligado ou indisponível.',
+      ),
+      ItemSaude(
+        'Permissão de Bluetooth e localização',
+        permissoes,
+        permissoes ? 'Concedida.' : 'Sem ela o celular não ouve a pulseira.',
+        rotuloAcao: permissoes ? null : 'Permitir',
+        acao: permissoes
+            ? null
+            : () async {
+                try {
+                  await ble.pedirPermissoes();
+                } catch (_) {}
+                atualizar();
+              },
+      ),
+      ItemSaude(
+        'Localização (GPS)',
+        gps,
+        gps ? 'Disponível.' : 'Desligada: os alertas vão sem a posição.',
+      ),
+    ],
     ItemSaude(
       'Notificações',
       notificacoes,
-      notificacoes ? 'Permitidas.' : 'Bloqueadas: o alarme não toca.',
+      notificacoes
+          ? 'Permitidas.'
+          : doResponsavel
+              ? 'Bloqueadas: o alarme não toca.'
+              : 'Bloqueadas: o aviso de queda enviada não aparece.',
       rotuloAcao: notificacoes ? null : 'Permitir',
       acao: notificacoes
           ? null
@@ -101,72 +114,81 @@ final saudeProvider = FutureProvider.autoDispose<List<ItemSaude>>((ref) async {
               atualizar();
             },
     ),
-    ItemSaude(
-      'Alertas de longe (push)',
-      pushRegistrado,
-      !push.ativo
-          ? 'Este app foi gerado sem o Firebase: só alarma quando este celular ouve a pulseira.'
-          : !pushRegistrado
-              ? 'Ainda não registrado no servidor: alertas de outros celulares não chegam aqui.'
-              : 'Recebe os alertas das pulseiras de que você é responsável, mesmo longe delas.',
-      rotuloAcao: push.ativo && !pushRegistrado ? 'Registrar' : null,
-      acao: push.ativo && !pushRegistrado
-          ? () async {
-              await ref.read(registroPushProvider).registrar();
-              atualizar();
-            }
-          : null,
-    ),
-    ItemSaude(
-      'SMS pelo celular',
-      smsPermitido && contatosSms > 0,
-      !smsDisponivel
-          ? 'Este aparelho não envia SMS (sem chip ou tablet).'
-          : !smsPermitido
-              ? 'Sem permissão: os responsáveis não recebem SMS.'
-              : contatosSms == 0
-                  ? 'Nenhum responsável com telefone nas pulseiras de que você é dono.'
-                  : '$contatosSms responsável(is) recebem SMS pelo plano deste celular.',
-      rotuloAcao: smsDisponivel && !smsPermitido ? 'Permitir' : null,
-      acao: smsDisponivel && !smsPermitido
-          ? () async {
-              await sms.pedirPermissao();
-              atualizar();
-            }
-          : null,
-    ),
-    ItemSaude(
-      'Alarme em tela cheia',
-      null,
-      'No Android 14 ou superior precisa estar permitido para o alerta abrir '
-          'com o celular bloqueado.',
-      rotuloAcao: 'Conferir',
-      acao: () async {
-        await alarme.pedirTelaCheia();
-      },
-    ),
+    if (doResponsavel) ...[
+      ItemSaude(
+        'Receber alertas',
+        pushRegistrado,
+        !push.ativo
+            ? 'Este app foi gerado sem o Firebase: não recebe alertas de longe.'
+            : !pushRegistrado
+                ? 'Ainda não registrado no servidor: os alertas não chegam aqui.'
+                : 'Recebe os alertas das pulseiras de que você é responsável, mesmo de longe.',
+        rotuloAcao: push.ativo && !pushRegistrado ? 'Registrar' : null,
+        acao: push.ativo && !pushRegistrado
+            ? () async {
+                await ref.read(registroPushProvider).registrar();
+                atualizar();
+              }
+            : null,
+      ),
+      ItemSaude(
+        'Alarme em tela cheia',
+        null,
+        'No Android 14 ou superior precisa estar permitido para o alerta abrir '
+            'com o celular bloqueado.',
+        rotuloAcao: 'Conferir',
+        acao: () async {
+          await alarme.pedirTelaCheia();
+        },
+      ),
+    ],
+    if (daPessoa)
+      ItemSaude(
+        'SMS pelo celular',
+        smsPermitido && contatosSms > 0,
+        !smsDisponivel
+            ? 'Este aparelho não envia SMS (sem chip ou tablet).'
+            : !smsPermitido
+                ? 'Sem permissão: os responsáveis não recebem SMS.'
+                : contatosSms == 0
+                    ? 'Nenhum responsável com telefone nas pulseiras de que você é dono.'
+                    : '$contatosSms responsável(is) recebem SMS pelo plano deste celular.',
+        rotuloAcao: smsDisponivel && !smsPermitido ? 'Permitir' : null,
+        acao: smsDisponivel && !smsPermitido
+            ? () async {
+                await sms.pedirPermissao();
+                atualizar();
+              }
+            : null,
+      ),
     ItemSaude(
       'Servidor',
       servidor,
-      servidor ? 'No ar em $urlApi.' : 'Sem resposta de $urlApi. O alarme local continua.',
+      servidor
+          ? 'No ar em $urlApi.'
+          : daPessoa
+              ? 'Sem resposta de $urlApi. Os alertas ficam guardados e o SMS continua saindo.'
+              : 'Sem resposta de $urlApi. Os alertas não chegam enquanto ele não voltar.',
     ),
     ItemSaude(
       'Sessão',
       sessao != null && (vence == null || vence.difference(DateTime.now()).inDays >= 1),
       sessao == null
-          ? 'Vencida: entre de novo para repassar os alertas.'
+          ? 'Vencida: entre de novo na sua conta.'
           : vence == null
               ? 'Ativa.'
               : 'Vence em ${vence.difference(DateTime.now()).inDays} dia(s). '
                   'A API ainda não renova a sessão sozinha.',
     ),
-    ItemSaude(
-      'Fila de envio',
-      fila == 0,
-      fila == 0 ? 'Nada pendente.' : '$fila evento(s) aguardando envio à API.',
-    ),
+    if (daPessoa)
+      ItemSaude(
+        'Fila de envio',
+        fila == 0,
+        fila == 0 ? 'Nada pendente.' : '$fila evento(s) aguardando envio ao servidor.',
+      ),
   ];
 
+  if (!daPessoa) return itens;
   final vistas = ref.read(receptorProvider).vistas;
   for (final p in ref.read(pulseirasProvider).value ?? const []) {
     final visto = vistas[p.bleId];

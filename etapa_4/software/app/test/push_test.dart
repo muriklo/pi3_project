@@ -133,6 +133,15 @@ void main() {
       expect(await tratarPush(dadosDaApi(), alarme: alarme, ouvidos: {'a1b2c3d4': 43}), isNull);
       expect(alarme.chamadas, isEmpty);
     });
+
+    test('celular da pessoa nunca toca pelo push', () async {
+      final alarme = _AlarmeGravador();
+      expect(
+        await tratarPush(dadosDaApi(), alarme: alarme, ouvidos: {}, papel: PapelCelular.pessoa),
+        isNull,
+      );
+      expect(alarme.chamadas, isEmpty);
+    });
   });
 
   test('id da notificacao: estavel, positivo e diferente por alerta', () {
@@ -149,7 +158,8 @@ void main() {
     late ProviderContainer container;
 
     setUp(() async {
-      SharedPreferences.setMockInitialValues({});
+      // So o celular do responsavel registra o token.
+      SharedPreferences.setMockInitialValues({'papel': 'responsavel'});
       preferencias = await PreferenciasReceptor.abrir();
       servidor = _ApiFalsa();
       push = _PushFalso();
@@ -172,6 +182,14 @@ void main() {
       await container.read(registroPushProvider).registrar();
       expect(servidor.pedidos, ['POST /v1/auth/push-tokens {"token":"token-fcm-do-celular","platform":"android"}']);
       expect(preferencias.pushId, 'pt-1');
+    });
+
+    test('celular da pessoa nao registra o token', () async {
+      await preferencias.salvarPapel(PapelCelular.pessoa);
+      container.invalidate(papelProvider);
+      await container.read(registroPushProvider).registrar();
+      expect(servidor.pedidos, isEmpty);
+      expect(preferencias.pushId, isNull);
     });
 
     test('token renovado pelo Firebase vai de novo para a API', () async {

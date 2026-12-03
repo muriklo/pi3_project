@@ -69,8 +69,8 @@ class _EntrarTelaState extends ConsumerState<EntrarTela> {
                 child: ListTile(
                   leading: Icon(Icons.bluetooth_searching),
                   title: Text('A escuta continua ligada'),
-                  subtitle: Text('Este celular segue alarmando. Entre de novo para '
-                      'que os alertas também cheguem aos responsáveis.'),
+                  subtitle: Text('Este celular segue ouvindo a pulseira e mandando SMS. Entre de novo '
+                      'para que os alertas também passem pelo servidor.'),
                 ),
               ),
             const SizedBox(height: 8),
@@ -117,8 +117,8 @@ class _EntrarTelaState extends ConsumerState<EntrarTela> {
                 TextField(
                   controller: _servidor,
                   decoration: const InputDecoration(
-                    labelText: 'Endereço da API',
-                    helperText: 'IP do computador que roda a API, ex.: 192.168.1.20',
+                    labelText: 'Endereço do servidor',
+                    helperText: 'Só mude se a equipe pedir. Ex.: 192.168.1.20',
                   ),
                   keyboardType: TextInputType.url,
                   autocorrect: false,

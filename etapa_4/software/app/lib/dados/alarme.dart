@@ -27,6 +27,17 @@ class Alarme {
     importance: Importance.high,
   );
 
+  /// Celular da pessoa: avisa que a queda foi enviada, sem som. Desde
+  /// 19/11/2026 quem toca a sirene e so o celular do responsavel.
+  static const canalEnvio = AndroidNotificationChannel(
+    'syscare_envio',
+    'Quedas enviadas',
+    description: 'Mostra, sem som, que este celular avisou os responsáveis.',
+    importance: Importance.high,
+    playSound: false,
+    enableVibration: false,
+  );
+
   /// Repete o som ate alguem silenciar (Notification.FLAG_INSISTENT).
   static const _flagInsistente = 4;
 
@@ -43,6 +54,7 @@ class Alarme {
     );
     await _android?.createNotificationChannel(canalEmergencia);
     await _android?.createNotificationChannel(canalAvisos);
+    await _android?.createNotificationChannel(canalEnvio);
   }
 
   /// Payload da notificacao que abriu o app, se foi assim que ele abriu.
@@ -102,6 +114,28 @@ class Alarme {
             channelDescription: canalAvisos.description,
             importance: Importance.high,
             priority: Priority.high,
+          ),
+        ),
+      );
+
+  /// Queda ouvida pelo celular da pessoa: notificacao sem som que abre a
+  /// tela com o andamento do envio.
+  Future<void> envio({required int id, required String titulo, required String texto, required String payload}) =>
+      _plugin.show(
+        id: id,
+        title: titulo,
+        body: texto,
+        payload: payload,
+        notificationDetails: NotificationDetails(
+          android: AndroidNotificationDetails(
+            canalEnvio.id,
+            canalEnvio.name,
+            channelDescription: canalEnvio.description,
+            importance: Importance.high,
+            priority: Priority.high,
+            playSound: false,
+            enableVibration: false,
+            category: AndroidNotificationCategory.status,
           ),
         ),
       );

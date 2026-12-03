@@ -120,14 +120,19 @@ void main() {
       ownerId: 'outra-pessoa',
       ativa: true,
     );
+    await preferencias.salvarPapel(PapelCelular.pessoa);
     final container = await abrir(tester, const InicioTela(), const [pulseira]);
     await tester.pump();
-    expect(find.textContaining('Ainda não ouvida'), findsOneWidget);
+    expect(find.text('Procurando a pulseira'), findsOneWidget);
+    expect(find.textContaining('Ainda sem sinal'), findsOneWidget);
 
     radio.ouvir(heartbeatDoFirmware);
+    // O anuncio chega ao estado durante o primeiro quadro; o seguinte o mostra.
+    await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('Bateria 100% · Vista agora há pouco'), findsOneWidget);
+    expect(find.text('Recebendo o sinal da pulseira'), findsOneWidget);
+    expect(find.textContaining('Bateria 100% · último sinal agora há pouco'), findsOneWidget);
     final lotes = container.read(agregadorProvider).retirarLotes();
     expect(lotes['01020304']!.single.bateriaPct, 100);
     // Heartbeat nunca alarma.

@@ -158,8 +158,9 @@ class Receptor extends Notifier<EstadoReceptor> {
   // ------------------------------------------------------- maquina ----
   Future<void> ligar() async {
     await ref.read(preferenciasProvider).salvarEscutar(true);
-    // No Android 13+ as notificacoes comecam bloqueadas: sem elas, o alarme
-    // local nao toca. Pedido aqui, no primeiro uso da escuta (Secao 4.4).
+    // No Android 13+ as notificacoes comecam bloqueadas: sem elas, o aviso de
+    // que a queda foi enviada nao aparece. Pedido aqui, no primeiro uso da
+    // escuta (Secao 4.4).
     await ref.read(alarmeProvider).pedirNotificacoes();
     final sms = ref.read(smsCelularProvider);
     if (await sms.disponivel() && !await sms.temPermissao()) await sms.pedirPermissao();
@@ -252,7 +253,7 @@ class Receptor extends Notifier<EstadoReceptor> {
         ref.read(agregadorProvider).registrar(anuncio, em: r.em, rssi: r.rssi);
         return;
       case Acao.alarmarEEnviar:
-        // PRIMEIRO o alarme: ele nao depende de rede nem de GPS (Figura 4).
+        // PRIMEIRO o aviso e o SMS: eles nao dependem de rede nem de GPS.
         _alarmar(anuncio, r);
       case Acao.notificarEEnviar:
         _avisar(anuncio);
@@ -279,13 +280,15 @@ class Receptor extends Notifier<EstadoReceptor> {
     return 'Pulseira $bleId';
   }
 
+  /// Emergencia ouvida pelo radio. Este e o celular da pessoa: ele nao toca
+  /// sirene (decisao de 19/11/2026), so mostra que esta avisando os
+  /// responsaveis. Quem toca a sirene e o celular do responsavel, pelo push.
   void _alarmar(Anuncio a, Recepcao r, {bool simulado = false}) {
     final chave = chaveDoEvento(a);
-    final impacto = a.impactoDg > 0 ? ' · impacto de ${a.impactoG.toStringAsFixed(1)} g' : '';
-    unawaited(ref.read(alarmeProvider).emergencia(
+    unawaited(ref.read(alarmeProvider).envio(
           id: idNotificacao(chave),
-          titulo: (rotulosEvento[a.evento.nomeApi] ?? 'Emergência').toUpperCase(),
-          texto: '${_quem(a.bleId)}$impacto',
+          titulo: '${simulado ? 'Simulação: ' : ''}${rotulosEvento[a.evento.nomeApi] ?? 'Emergência'}',
+          texto: 'Avisando os responsáveis de ${_quem(a.bleId)}.',
           payload: 'local:$chave',
         ));
     state = state.copiar(alarmes: {
@@ -321,8 +324,8 @@ class Receptor extends Notifier<EstadoReceptor> {
     if (contatos.isEmpty) {
       return _atualizarAlarme(chave, (x) => x.copiar(sms: SituacaoSms.semContatos));
     }
-    // Espera o GPS ate 15 s: o SMS com o link do mapa vale a espera, e a
-    // sirene ja esta tocando.
+    // Espera o GPS ate 15 s: o SMS com o link do mapa vale a espera, e o
+    // alerta ja foi para a fila de envio.
     final localizacao = ref.read(localizacaoProvider);
     final posicao = await localizacao.recente() ??
         await localizacao.atual().timeout(const Duration(seconds: 15), onTimeout: () => null);
@@ -368,7 +371,7 @@ class Receptor extends Notifier<EstadoReceptor> {
     await prefs.salvarContatosSms(contatos);
   }
 
-  /// Demonstracao sem pulseira: alarme e SMS de verdade, marcados como teste,
+  /// Demonstracao sem pulseira: aviso e SMS de verdade, marcados como teste,
   /// sem passar pela API (ela recusaria o anuncio sem a assinatura).
   void simularQueda(Pulseira pulseira) {
     final seq = Random().nextInt(0x10000);
