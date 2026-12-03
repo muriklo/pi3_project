@@ -20,12 +20,19 @@
 #include <string.h>
 
 #include <zephyr/kernel.h>
-#include <zephyr/sys/printk.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/logging/log.h>
 
 #include <zephyr/bluetooth/bluetooth.h>
 #include <zephyr/bluetooth/hci.h>
+
+/*
+ * Mensagens pelo subsistema de log do Zephyr, e nao por printk: cada linha
+ * sai com o tempo, o nivel e o modulo, e da para filtrar pelo nivel. As
+ * mensagens repetidas a cada ciclo ficam em DBG; para ve-las, troque o
+ * nivel abaixo por LOG_LEVEL_DBG.
+ */
+LOG_MODULE_REGISTER(syscare, LOG_LEVEL_INF);
 
 /* =========================================================
  * Protocolo SysCare
@@ -183,19 +190,6 @@ static int syscare_build_payload(
  * Impressao do payload (so para imprimir na tela)
  * ========================================================= */
 
-// static void syscare_print_payload(void)
-// {
-//     printk("Payload SysCare:");
-
-//     for (size_t i = 0; i < sizeof(adv_payload); i++) {
-//         printk(" %02X", adv_payload[i]);
-//     }
-
-//     printk("\n");
-// }
-
-LOG_MODULE_REGISTER(syscare, LOG_LEVEL_INF);
-
 static void syscare_print_payload(void)
 {
     LOG_HEXDUMP_INF(
@@ -277,24 +271,19 @@ int main(void)
 
     uint16_t fall_id = 0;
 
-    printk("\n");
-    printk("=================================\n");
-    printk("       SysCare BLE Teste\n");
-    printk("=================================\n");
+    LOG_INF("SysCare BLE Teste");
 
     /* Inicializa o Bluetooth uma unica vez */
     err = bt_enable(NULL);
 
     if (err) {
-        printk("Falha ao inicializar Bluetooth: %d\n", err);
+        LOG_ERR("Falha ao inicializar o Bluetooth: %d", err);
         return 0;
     }
 
-    printk("Bluetooth inicializado!\n");
-    printk("Advertising por evento simulado.\n");
-    printk("Periodo entre eventos: 10 segundos.\n");
-    printk("Teste: 5 heartbeats + 1 queda.\n");
-    printk("Advertising permanecera ativo continuamente.\n");
+    LOG_INF("Bluetooth inicializado");
+    LOG_INF("Advertising por evento simulado, a cada 10 s");
+    LOG_INF("Teste: 5 heartbeats + 1 queda");
 
     /*
      * Monta o payload inicial antes de iniciar o advertising,
@@ -310,7 +299,7 @@ int main(void)
     );
 
     if (err) {
-        printk("Falha ao montar payload inicial: %d\n", err);
+        LOG_ERR("Falha ao montar o payload inicial: %d", err);
         return 0;
     }
 
@@ -327,7 +316,7 @@ int main(void)
      * bt_le_adv_update_data(), sem parar a transmissao.
      */
 
-    printk("Iniciando advertising BLE...\n");
+    LOG_DBG("Iniciando o advertising BLE");
 
     err = bt_le_adv_start(
         ADV_TEST,
@@ -338,11 +327,11 @@ int main(void)
     );
 
     if (err) {
-        printk("Falha ao iniciar advertising: %d\n", err);
+        LOG_ERR("Falha ao iniciar o advertising: %d", err);
         return 0;
     }
 
-    printk("Advertising iniciado com sucesso!\n");
+    LOG_INF("Advertising iniciado");
 
     while (1) {
 
@@ -351,7 +340,7 @@ int main(void)
          * Simula a chegada de um novo evento do sistema.
          */
 
-        printk("\nAguardando proximo evento...\n");
+        LOG_DBG("Aguardando o proximo evento");
         k_sleep(SIMULATED_EVENT_PERIOD);
 
         /* Incrementa a sequencia de mensagens */
@@ -376,12 +365,8 @@ int main(void)
             /* Simula um valor de impacto */
             impact_dg = 150;
 
-            printk("\n");
-            printk("=================================\n");
-            printk("QUEDA SIMULADA!\n");
-            printk("Sequencia: %u\n", (unsigned int)seq);
-            printk("ID da queda: %u\n", (unsigned int)fall_id);
-            printk("=================================\n");
+            LOG_INF("QUEDA SIMULADA: seq %u, ID da queda %u",
+                    (unsigned int)seq, (unsigned int)fall_id);
 
         } else {
 
@@ -389,8 +374,7 @@ int main(void)
             event = SYSCARE_EVT_HEARTBEAT;
             impact_dg = 0;
 
-            printk("\nHeartbeat normal.\n");
-            printk("Sequencia: %u\n", (unsigned int)seq);
+            LOG_INF("Heartbeat, seq %u", (unsigned int)seq);
         }
 
         /* Simula uma pequena reducao da bateria */
@@ -408,7 +392,7 @@ int main(void)
         );
 
         if (err) {
-            printk("Falha ao montar payload: %d\n", err);
+            LOG_ERR("Falha ao montar o payload: %d", err);
             continue;
         }
 
@@ -423,7 +407,7 @@ int main(void)
          * A transmissao permanece ativa.
          */
 
-        printk("Atualizando advertising BLE...\n");
+        LOG_DBG("Atualizando o advertising BLE");
 
         err = bt_le_adv_update_data(
             ad,
@@ -433,12 +417,11 @@ int main(void)
         );
 
         if (err) {
-            printk("Falha ao atualizar advertising: %d\n", err);
+            LOG_ERR("Falha ao atualizar o advertising: %d", err);
             continue;
         }
 
-        printk("Advertising atualizado com sucesso!\n");
-        printk("Transmissao continua ativa.\n");
+        LOG_DBG("Advertising atualizado; a transmissao continua ativa");
     }
 
     return 0;
