@@ -74,7 +74,7 @@ curl -X POST localhost:8000/v1/alerts -H "Authorization: Bearer $TOKEN" \
 | GET | `/v1/auth/me` | Dados do usuário logado |
 | POST/DELETE | `/v1/auth/push-tokens` | Token FCM do aparelho (registro/logout) |
 | POST/GET | `/v1/devices` | Cadastrar e listar pulseiras |
-| GET/PATCH | `/v1/devices/{id}` | Detalhe (dono e responsáveis) e edição (só o dono) |
+| GET/PATCH/DELETE | `/v1/devices/{id}` | Detalhe (dono e responsáveis), edição e exclusão (só o dono; a exclusão apaga também responsáveis, alertas e telemetria, e libera o identificador para um novo cadastro) |
 | POST/GET/PATCH/DELETE | `/v1/devices/{id}/caregivers` | Quem é avisado (só o dono: a lista tem telefones de terceiros) |
 | **POST** | **`/v1/alerts`** | **Reportar evento ouvido no BLE** |
 | GET | `/v1/alerts` · `/v1/alerts/{id}` | Histórico |

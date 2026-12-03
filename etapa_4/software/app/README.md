@@ -168,7 +168,7 @@ A API publica sua especificação OpenAPI automaticamente [13]. Uma [cópia dess
 |---|---|
 | Conta e sessão | `POST /v1/auth/register`, `POST /v1/auth/login`, `GET /v1/auth/me` |
 | *Push* | `POST /v1/auth/push-tokens` (após o login e a cada renovação do *token*), `DELETE /v1/auth/push-tokens/{token_id}` (ao sair) |
-| Pulseiras | `GET/POST /v1/devices`, `GET/PATCH /v1/devices/{device_id}` |
+| Pulseiras | `GET/POST /v1/devices`, `GET/PATCH/DELETE /v1/devices/{device_id}` (a exclusão fica dentro de "Editar pulseira", com confirmação) |
 | Responsáveis | `GET/POST /v1/devices/{device_id}/caregivers`, `PATCH/DELETE /v1/devices/{device_id}/caregivers/{caregiver_id}` |
 | Evento ouvido pelo receptor | `POST /v1/alerts`, com os 14 bytes em `raw_payload` |
 | Histórico e alerta | `GET /v1/alerts`, `GET /v1/alerts/{alert_id}` |

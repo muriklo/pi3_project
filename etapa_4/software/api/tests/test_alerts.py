@@ -21,9 +21,12 @@ os.environ["SYSCARE_JWT_SECRET"] = "secret-de-teste"
 os.environ["SYSCARE_REQUIRE_HMAC"] = "true"
 os.environ["SYSCARE_FCM_CREDENTIALS_FILE"] = ""
 
+from sqlalchemy import func, select  # noqa: E402
+
 from app.ble import EVENT_CODES, decode_payload  # noqa: E402
-from app.database import Base, engine  # noqa: E402
+from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
+from app.models import Alert, AlertDelivery, Caregiver, Telemetry  # noqa: E402
 
 BLE_ID = "a1b2c3d4"
 
@@ -361,3 +364,72 @@ def test_responsavel_desativado_perde_o_acesso(client, setup, cuidador):
     r = client.get(f"/v1/alerts/{alert_id}", headers=cuidador["headers"])
     assert r.status_code == 404
     assert client.get("/v1/devices", headers=cuidador["headers"]).json() == []
+
+
+# --------------------------------------------------------------------------- #
+# Exclusao da pulseira
+# --------------------------------------------------------------------------- #
+def test_dono_exclui_a_pulseira_com_historico(client, setup):
+    """Apaga pulseira, responsaveis, alertas e telemetria; o ble_id fica livre."""
+    ble_id = "c0ffee99"
+    r = client.post(
+        "/v1/devices", json={"ble_id": ble_id, "name": "Para excluir"}, headers=setup["headers"]
+    )
+    assert r.status_code == 201, r.text
+    device_id, secret = r.json()["id"], r.json()["shared_secret"]
+    ana = _conta(client, "ana@exemplo.com", "Ana")
+    client.post(
+        "/v1/auth/push-tokens",
+        json={"token": "token-fcm-fake-do-celular-da-ana", "platform": "android"},
+        headers=ana["headers"],
+    )
+    r = client.post(
+        f"/v1/devices/{device_id}/caregivers",
+        json={"name": "Ana", "user_id": ana["id"], "priority": 1},
+        headers=setup["headers"],
+    )
+    assert r.status_code == 201, r.text
+    r = client.post(
+        "/v1/alerts",
+        json={"ble_id": ble_id, "raw_payload": build_raw_payload(secret, 1001, ble_id=ble_id)},
+        headers=setup["headers"],
+    )
+    assert r.status_code == 201, r.text
+    alert_id = r.json()["alert"]["id"]
+    assert r.json()["alert"]["deliveries"], "o alerta precisa ter entregas registradas"
+    r = client.post(
+        "/v1/telemetry",
+        json={
+            "ble_id": ble_id,
+            "samples": [{"seq": 1001, "recorded_at": _minuto_cheio().isoformat(), "battery_pct": 90}],
+        },
+        headers=setup["headers"],
+    )
+    assert r.status_code == 202, r.text
+
+    # So o dono exclui: para o responsavel a pulseira "nao existe".
+    r = client.delete(f"/v1/devices/{device_id}", headers=ana["headers"])
+    assert r.status_code == 404
+    r = client.delete(f"/v1/devices/{device_id}", headers=setup["headers"])
+    assert r.status_code == 204, r.text
+
+    assert client.get(f"/v1/devices/{device_id}", headers=setup["headers"]).status_code == 404
+    assert client.get(f"/v1/alerts/{alert_id}", headers=setup["headers"]).status_code == 404
+    # O 404 acima viria so por a pulseira sumir; confere que nada ficou no banco.
+    with SessionLocal() as db:
+        for modelo in (Alert, Caregiver, Telemetry):
+            assert db.scalar(
+                select(func.count()).select_from(modelo).where(modelo.device_id == device_id)
+            ) == 0, modelo.__name__
+        assert db.scalar(
+            select(func.count()).select_from(AlertDelivery).where(AlertDelivery.alert_id == alert_id)
+        ) == 0
+    assert client.get("/v1/devices", headers=ana["headers"]).json() == []
+    assert device_id not in [d["id"] for d in client.get("/v1/devices", headers=setup["headers"]).json()]
+
+    # O mesmo identificador pode ser cadastrado de novo, com outra chave.
+    r = client.post(
+        "/v1/devices", json={"ble_id": ble_id, "name": "De volta"}, headers=setup["headers"]
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["shared_secret"] != secret

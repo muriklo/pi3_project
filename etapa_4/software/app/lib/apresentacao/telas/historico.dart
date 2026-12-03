@@ -16,7 +16,7 @@ class HistoricoTela extends ConsumerWidget {
       for (final p in ref.watch(pulseirasProvider).value ?? const <Pulseira>[]) p.id: p.titulo,
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('Histórico')),
+      appBar: AppBar(title: const Text('Histórico'), actions: [EtiquetaPapel(ref.watch(papelProvider))]),
       body: RefreshIndicator(
         onRefresh: () => ref.refresh(alertasProvider(null).future),
         child: alertas.when(
@@ -26,7 +26,7 @@ class HistoricoTela extends ConsumerWidget {
           ]),
           data: (lista) => lista.isEmpty
               ? ListView(children: const [
-                  Padding(padding: EdgeInsets.all(24), child: Text('Nenhum evento registrado.')),
+                  Padding(padding: EdgeInsets.all(24), child: Text('Nenhum alerta até agora.')),
                 ])
               : ListView.separated(
                   itemCount: lista.length,

@@ -152,6 +152,10 @@ class ApiSysCare {
         (j) => Pulseira.deJson(j as Map<String, dynamic>),
       );
 
+  /// Apaga de vez a pulseira, com os responsaveis e o historico de alertas.
+  /// Libera o identificador para um novo cadastro (com chave nova).
+  Future<void> excluirPulseira(String id) => _chamar(() => _dio.delete('/v1/devices/$id'), (_) {});
+
   // ------------------------------------------------------ responsaveis ----
   Future<List<Responsavel>> responsaveis(String pulseiraId) => _chamar(
         () => _dio.get('/v1/devices/$pulseiraId/caregivers'),
