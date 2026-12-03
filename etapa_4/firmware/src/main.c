@@ -19,8 +19,8 @@
  * USB, console e logs (as chamadas LOG_* somem do binario).
  *
  * Os bytes 10..13 levam o HMAC-SHA256 truncado dos bytes 0..9, com a
- * chave gerada pela API no cadastro da pulseira (src/chave_pulseira.h,
- * fora do git). Sem a assinatura, a API recusa a queda (401) e nao avisa
+ * chave gerada pela API no cadastro da pulseira (src/chave_pulseira.h).
+ * Sem a assinatura, a API recusa a queda (401) e nao avisa
  * os responsaveis. Contrato: etapa_4/software/api/docs/ble_payload.md.
  */
 
@@ -132,8 +132,7 @@ static const uint8_t device_ble_id[4] = {
 
 /*
  * Chave do HMAC: a que o app mostra (e a API guarda) no cadastro da
- * pulseira. Fica em src/chave_pulseira.h, que nao vai para o git, no
- * formato:
+ * pulseira. Fica em src/chave_pulseira.h, no formato:
  *   #define SYSCARE_CHAVE_PULSEIRA { 0x.., ... 16 bytes ... }
  * Sem o arquivo, compila com a chave de teste 00..0F, que a API recusa.
  */
