@@ -46,21 +46,31 @@ def verify_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(digest.hex(), digest_hex)
 
 
+def _sessao_expira() -> bool:
+    return settings.jwt_expire_minutes > 0
+
+
 def create_access_token(user_id: str) -> str:
     now = datetime.now(timezone.utc)
-    payload = {
-        "sub": user_id,
-        "iat": now,
-        "exp": now + timedelta(minutes=settings.jwt_expire_minutes),
-    }
+    payload = {"sub": user_id, "iat": now}
+    if _sessao_expira():
+        payload["exp"] = now + timedelta(minutes=settings.jwt_expire_minutes)
     return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
 
 
 def decode_access_token(token: str) -> str | None:
-    """Devolve o user_id, ou None se o token for invalido/expirado."""
+    """Devolve o user_id, ou None se o token for invalido/expirado.
+
+    Com a sessao permanente (`jwt_expire_minutes = 0`), a validade gravada nos
+    tokens emitidos antes (7 dias) tambem deixa de valer: ninguem precisa entrar
+    de novo. A assinatura continua sendo conferida.
+    """
     try:
         payload = jwt.decode(
-            token, settings.jwt_secret, algorithms=[settings.jwt_algorithm]
+            token,
+            settings.jwt_secret,
+            algorithms=[settings.jwt_algorithm],
+            options={"verify_exp": _sessao_expira()},
         )
     except jwt.PyJWTError:
         return None

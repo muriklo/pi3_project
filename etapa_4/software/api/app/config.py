@@ -14,7 +14,9 @@ class Settings(BaseSettings):
 
     jwt_secret: str = "dev-secret-nao-use-em-producao"
     jwt_algorithm: str = "HS256"
-    jwt_expire_minutes: int = 60 * 24 * 7
+    # Validade do login, em minutos. 0 = a sessao nao expira: o celular da pessoa
+    # precisa repassar as quedas mesmo depois de semanas sem ninguem abrir o app.
+    jwt_expire_minutes: int = 0
 
     # Dois celulares podem ouvir o MESMO broadcast BLE e postar o mesmo alerta.
     dedup_window_seconds: int = 180

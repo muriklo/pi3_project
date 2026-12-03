@@ -277,7 +277,7 @@ A análise do aplicativo contra a API revelou divergências que afetam os fluxos
 | # | Pendência | Efeito no aplicativo | Situação |
 |---|---|---|---|
 | P1 | Confirmar, encerrar e consultar um alerta, e listar pulseiras, eram permitidos só ao **dono** da pulseira, não aos demais responsáveis | Um responsável recebia o *push*, mas não conseguia tocar em "Estou indo", e o reenvio continuava para todos | **Corrigida**: o dono e os responsáveis ativos veem a pulseira e atendem alertas; editar a pulseira e a lista de responsáveis continua só com o dono |
-| P2 | O *token* de sessão vale 7 dias e não há renovação | Um celular receptor deixado sem uso para de repassar eventos após uma semana | Aberta |
+| P2 | O *token* de sessão vale 7 dias e não há renovação | Um celular receptor deixado sem uso para de repassar eventos após uma semana | **Corrigida na Etapa 4**: a sessão não expira mais, inclusive a dos *tokens* emitidos antes; ela termina só quando o usuário sai da conta |
 | P3 | Eventos com horário mais de 15 min diferente do servidor são recusados | Um evento que passou mais de 15 min na fila por falta de conexão é descartado | Aberta |
 | P4 | Assinatura inválida e sessão inválida respondem com o mesmo código `401` | O aplicativo precisa diferenciar os dois casos pela presença do cabeçalho `WWW-Authenticate`, que só a sessão inválida envia | Aberta |
 | P5 | A telemetria não carrega a assinatura da pulseira | Um *heartbeat* forjado pode esconder uma pulseira parada | Aberta |
