@@ -357,10 +357,11 @@ class Receptor extends Notifier<EstadoReceptor> {
   /// usuario e dono (so o dono ve a lista). Sem internet, vale o que ja estava.
   Future<void> atualizarContatos() async {
     final eu = ref.read(sessaoProvider)?.usuario.id;
-    if (eu == null) return;
+    final inicial = ref.read(pulseirasProvider).value;
+    if (eu == null || inicial == null) return;
     final prefs = ref.read(preferenciasProvider);
     final contatos = Map.of(prefs.contatosSms);
-    for (final p in ref.read(pulseirasProvider).value ?? const <Pulseira>[]) {
+    for (final p in inicial) {
       if (!p.ehDono(eu)) continue;
       try {
         contatos[p.bleId] = destinatariosSms(await ref.read(apiProvider).responsaveis(p.id));
@@ -368,7 +369,23 @@ class Receptor extends Notifier<EstadoReceptor> {
         // Mantem a lista anterior.
       }
     }
+    // Pulseira excluida (ou que deixou de ser sua): os telefones de terceiros
+    // saem do aparelho. Vale a lista mais nova, que pode ter mudado durante as
+    // chamadas acima; sem lista carregada nada sai, para nao apagar tudo offline.
+    final atual = ref.read(pulseirasProvider).value ?? inicial;
+    contatos.removeWhere((bleId, _) => !atual.any((p) => p.bleId == bleId && p.ehDono(eu)));
     await prefs.salvarContatosSms(contatos);
+  }
+
+  /// Pulseira excluida: esquece o que este celular guardava dela. Sem isso, se
+  /// ela for cadastrada de novo e o seq recomecar, as quedas seriam ignoradas
+  /// como repeticao de um evento ja tratado.
+  Future<void> esquecerPulseira(String bleId) async {
+    _dedup = Deduplicador({..._dedup.estado}..remove(bleId));
+    _daConta = {..._daConta}..remove(bleId);
+    _ultimaAtualizacao.remove(bleId);
+    state = state.copiar(vistas: {...state.vistas}..remove(bleId));
+    await ref.read(preferenciasProvider).salvarDedup(_dedup.estado);
   }
 
   /// Demonstracao sem pulseira: aviso e SMS de verdade, marcados como teste,

@@ -35,7 +35,7 @@ class PulseiraTela extends ConsumerWidget {
         title: Text(p.titulo),
         actions: [
           if (dono)
-            IconButton(tooltip: 'Editar nomes', icon: const Icon(Icons.edit), onPressed: () => _editar(context, ref, p)),
+            IconButton(tooltip: 'Editar pulseira', icon: const Icon(Icons.edit), onPressed: () => _editar(context, ref, p)),
         ],
       ),
       body: RefreshIndicator(
@@ -71,11 +71,11 @@ class PulseiraTela extends ConsumerWidget {
   Future<void> _editar(BuildContext context, WidgetRef ref, Pulseira pulseira) async {
     final nome = TextEditingController(text: pulseira.nome);
     final pessoa = TextEditingController(text: pulseira.nomeUsuario);
-    final salvar = await showDialog<bool>(
+    final escolha = await showDialog<_Edicao>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Editar nomes'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
+        title: const Text('Editar pulseira'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           TextField(
             controller: pessoa,
             decoration: const InputDecoration(labelText: 'Quem usa a pulseira'),
@@ -83,22 +83,68 @@ class PulseiraTela extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           TextField(controller: nome, decoration: const InputDecoration(labelText: 'Nome da pulseira')),
+          const SizedBox(height: 16),
+          TextButton.icon(
+            onPressed: () => Navigator.pop(context, _Edicao.excluir),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            icon: const Icon(Icons.delete_outline),
+            label: const Text('Excluir pulseira'),
+          ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Salvar')),
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(context, _Edicao.salvar), child: const Text('Salvar')),
         ],
       ),
     );
-    if (salvar != true || !context.mounted) return;
-    await executar(context, () async {
-      await ref
-          .read(apiProvider)
-          .editarPulseira(pulseira.id, nome: nome.text.trim(), nomeUsuario: pessoa.text.trim());
+    if (!context.mounted) return;
+    switch (escolha) {
+      case _Edicao.salvar:
+        await executar(context, () async {
+          await ref
+              .read(apiProvider)
+              .editarPulseira(pulseira.id, nome: nome.text.trim(), nomeUsuario: pessoa.text.trim());
+          ref.invalidate(pulseirasProvider);
+        });
+      case _Edicao.excluir:
+        await _excluir(context, ref, pulseira);
+      case null:
+        return;
+    }
+  }
+
+  /// Exclusao de verdade: some para todos os responsaveis e o historico vai
+  /// junto. Por isso pede confirmacao e diz que nao tem volta.
+  Future<void> _excluir(BuildContext context, WidgetRef ref, Pulseira pulseira) async {
+    final cores = Theme.of(context).colorScheme;
+    final confirmou = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Excluir esta pulseira?'),
+        content: Text('A pulseira de ${pulseira.titulo} sai da sua conta e da de todos os '
+            'responsáveis, e o histórico de alertas dela é apagado. Não dá para desfazer.\n\n'
+            'Para usar a pulseira de novo, cadastre-a outra vez e grave a chave nova no firmware.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancelar')),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: FilledButton.styleFrom(backgroundColor: cores.error, foregroundColor: cores.onError),
+            child: const Text('Excluir'),
+          ),
+        ],
+      ),
+    );
+    if (confirmou != true || !context.mounted) return;
+    final excluida = await executar(context, () async {
+      await ref.read(apiProvider).excluirPulseira(pulseira.id);
+      await ref.read(receptorProvider.notifier).esquecerPulseira(pulseira.bleId);
       ref.invalidate(pulseirasProvider);
-    });
+    }, sucesso: 'Pulseira excluída.');
+    if (excluida && context.mounted) context.go('/');
   }
 }
+
+enum _Edicao { salvar, excluir }
 
 /// Bateria, ultimo sinal e quantos alertas: o que se quer saber de relance.
 class _Numeros extends ConsumerWidget {
