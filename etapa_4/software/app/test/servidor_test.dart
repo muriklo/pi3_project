@@ -18,6 +18,13 @@ void main() {
     expect(normalizarServidor('172.20.10.2/docs'), 'http://172.20.10.2:8000');
   });
 
+  test('https sem porta e o servidor publico, na 443', () {
+    expect(
+      normalizarServidor('https://syscare-pi3.chilecentral.cloudapp.azure.com/docs'),
+      'https://syscare-pi3.chilecentral.cloudapp.azure.com',
+    );
+  });
+
   test('campo vazio volta ao padrao do build', () {
     expect(normalizarServidor(''), urlApi);
   });

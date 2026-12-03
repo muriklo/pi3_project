@@ -117,8 +117,18 @@ class PreferenciasReceptor {
 
   Future<void> salvarPushId(String? id) => id == null ? _prefs.remove(_push) : _prefs.setString(_push, id);
 
+  static const _papel = 'papel';
+
+  /// Papel escolhido logo depois de entrar. null: ainda nao escolheu.
+  PapelCelular? get papel => PapelCelular.deNome(_prefs.getString(_papel));
+
+  Future<void> salvarPapel(PapelCelular? papel) =>
+      papel == null ? _prefs.remove(_papel) : _prefs.setString(_papel, papel.name);
+
   Future<void> limpar() async {
     await _prefs.remove(_escutar);
+    // Outra conta pode usar o celular de outro jeito: pergunta de novo.
+    await _prefs.remove(_papel);
     await _prefs.remove(_pulseiras);
     // Telefones de terceiros nao ficam no aparelho depois que o usuario sai.
     await _prefs.remove(_contatos);

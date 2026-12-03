@@ -78,7 +78,11 @@ Future<AvisoPush?> tratarPush(
   Map<String, dynamic> dados, {
   required Alarme alarme,
   required Map<String, int> ouvidos,
+  PapelCelular? papel,
 }) async {
+  // O celular da pessoa so envia: um push que ainda chegue (token antigo na
+  // API, por exemplo) nao toca nada.
+  if (papel == PapelCelular.pessoa) return null;
   final aviso = AvisoPush.deDados(dados);
   if (aviso == null) return null;
   switch (decidirPush(aviso, ouvidos)) {
@@ -109,7 +113,12 @@ Future<void> pushEmSegundoPlano(RemoteMessage mensagem) async {
   final alarme = Alarme();
   await alarme.inicializar((_) {});
   final preferencias = await PreferenciasReceptor.abrir();
-  await tratarPush(mensagem.data, alarme: alarme, ouvidos: preferencias.dedup);
+  await tratarPush(
+    mensagem.data,
+    alarme: alarme,
+    ouvidos: preferencias.dedup,
+    papel: preferencias.papel,
+  );
 }
 
 final registroPushProvider = Provider<RegistroPush>((ref) {
@@ -118,8 +127,9 @@ final registroPushProvider = Provider<RegistroPush>((ref) {
   return registro;
 });
 
-/// Mantem o token deste celular registrado na API enquanto ha sessao
-/// (`POST /v1/auth/push-tokens`), e o remove no logout.
+/// Mantem o token deste celular registrado na API enquanto ha sessao e o
+/// papel e de responsavel (`POST /v1/auth/push-tokens`), e o remove no logout
+/// ou quando o celular passa a ser o da pessoa.
 class RegistroPush {
   RegistroPush(this._ref);
 
@@ -131,6 +141,8 @@ class RegistroPush {
   Future<void> registrar() async {
     final push = _ref.read(pushProvider);
     if (!push.ativo || _ref.read(sessaoProvider) == null) return;
+    // So o celular do responsavel recebe alertas.
+    if (_ref.read(papelProvider) != PapelCelular.responsavel) return;
     try {
       await push.pedirPermissao();
       final token = await push.token();

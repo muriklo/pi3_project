@@ -11,6 +11,7 @@ import 'dados/alarme.dart';
 import 'dados/armazenamento.dart';
 import 'dados/fila_envio.dart';
 import 'dados/push.dart';
+import 'dominio/modelos.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,18 +36,28 @@ Future<void> main() async {
   runApp(UncontrolledProviderScope(container: container, child: const AppSysCare()));
 
   _abrirPelaNotificacao(container, await alarme.payloadDeAbertura());
-  // A escuta volta sozinha se estava ligada: o alarme nao pode depender de
-  // alguem lembrar de abrir o app e religar.
-  if (preferencias.escutar) unawaited(container.read(receptorProvider.notifier).ligar());
+  // A escuta volta sozinha no celular da pessoa: o envio do alerta nao pode
+  // depender de alguem lembrar de abrir o app e religar. Instalacoes antigas,
+  // sem papel escolhido, seguem a escolha anterior ate a pessoa escolher.
+  final papel = preferencias.papel;
+  if (papel == PapelCelular.pessoa || (papel == null && preferencias.escutar)) {
+    unawaited(container.read(receptorProvider.notifier).ligar());
+  }
 
   if (push.ativo) {
     // Com o app aberto o push nao passa pelo isolate de segundo plano: o
     // alarme toca aqui e a tela de alerta abre por cima, como a do radio.
     push.emPrimeiroPlano.listen((dados) async {
-      final aviso = await tratarPush(dados, alarme: alarme, ouvidos: preferencias.dedup);
-      if (aviso != null && aviso.emergencia) {
-        container.read(roteadorProvider).push('/alerta/${aviso.alertaId}');
-      }
+      final aviso = await tratarPush(
+        dados,
+        alarme: alarme,
+        ouvidos: preferencias.dedup,
+        papel: container.read(papelProvider),
+      );
+      if (aviso == null) return;
+      // O Inicio mostra os alertas abertos no topo: busca de novo.
+      container.invalidate(alertasProvider);
+      if (aviso.emergencia) container.read(roteadorProvider).push('/alerta/${aviso.alertaId}');
     });
     unawaited(container.read(registroPushProvider).registrar());
   }

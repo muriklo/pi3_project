@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../aplicacao/providers.dart';
 import '../../aplicacao/receptor.dart';
 import '../../aplicacao/saude.dart';
+import '../../dominio/modelos.dart';
 import '../comum.dart';
 
 class NovaPulseiraTela extends ConsumerStatefulWidget {
@@ -96,7 +97,14 @@ class _NovaPulseiraTelaState extends ConsumerState<NovaPulseiraTela> {
         padding: const EdgeInsets.all(16),
         children: [
           Text('Pulseiras por perto', style: Theme.of(context).textTheme.titleMedium),
-          if (!escutando)
+          // O celular do responsavel nao ouve o radio: a busca e no da pessoa.
+          if (ref.watch(papelProvider) == PapelCelular.responsavel)
+            const ListTile(
+              leading: Icon(Icons.info_outline),
+              title: Text('Para achar a pulseira pelo Bluetooth, cadastre pelo celular que fica com '
+                  'a pessoa. Aqui, digite o identificador.'),
+            )
+          else if (!escutando)
             ListTile(
               leading: const Icon(Icons.bluetooth_disabled),
               title: const Text('Ligue a escuta para encontrar a pulseira'),

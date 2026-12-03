@@ -2,10 +2,10 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, HTTPException, Response, status
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from app.deps import CurrentUser, DbSession, OwnedDevice, VisibleDevice, visible_device_ids
-from app.models import Caregiver, Device, User
+from app.models import Alert, AlertDelivery, Caregiver, Device, Telemetry, User
 from app.schemas import (
     CaregiverCreate,
     CaregiverOut,
@@ -68,6 +68,25 @@ def update_device(body: DeviceUpdate, device: OwnedDevice, db: DbSession) -> Dev
     db.commit()
     db.refresh(device)
     return device
+
+
+@router.delete(
+    "/{device_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    response_class=Response,
+    response_model=None,
+    summary="Excluir pulseira (apaga responsaveis, alertas e telemetria dela)",
+)
+def delete_device(device: OwnedDevice, db: DbSession) -> None:
+    # Exclusao de verdade, nao desativacao: o ble_id e unico, e so assim a mesma
+    # pulseira pode ser cadastrada de novo (com chave nova). Alertas e telemetria
+    # nao tem cascata no banco, entao saem antes, das folhas para a raiz.
+    alertas = select(Alert.id).where(Alert.device_id == device.id)
+    db.execute(delete(AlertDelivery).where(AlertDelivery.alert_id.in_(alertas)))
+    db.execute(delete(Alert).where(Alert.device_id == device.id))
+    db.execute(delete(Telemetry).where(Telemetry.device_id == device.id))
+    db.delete(device)  # os cuidadores vao junto (cascade da relacao)
+    db.commit()
 
 
 # --------------------------------------------------------------------------- #
