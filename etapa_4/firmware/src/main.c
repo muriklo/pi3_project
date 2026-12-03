@@ -16,7 +16,7 @@
  * firmware segue so com os heartbeats.
  *
  * Para medir a autonomia, compile com o baixo_consumo.conf, que desliga
- * USB, console e logs.
+ * USB, console e logs (as chamadas LOG_* somem do binario).
  *
  * Os bytes 10..13 levam o HMAC-SHA256 truncado dos bytes 0..9, com a
  * chave gerada pela API no cadastro da pulseira (src/chave_pulseira.h,
@@ -32,7 +32,6 @@
 #include <zephyr/kernel.h>
 #include <zephyr/devicetree.h>
 #include <zephyr/pm/device.h>
-#include <zephyr/sys/printk.h>
 #include <zephyr/sys/util.h>
 #include <zephyr/logging/log.h>
 
@@ -43,6 +42,14 @@
 #include <psa/crypto.h>
 
 #include "srv_accelerometer.h"
+
+/*
+ * Mensagens pelo subsistema de log do Zephyr, e nao por printk: cada linha
+ * sai com o tempo, o nivel e o modulo, e da para filtrar pelo nivel. As
+ * mensagens repetidas a cada ciclo ficam em DBG; para ve-las, troque o
+ * nivel abaixo por LOG_LEVEL_DBG.
+ */
+LOG_MODULE_REGISTER(syscare, LOG_LEVEL_INF);
 
 /* =========================================================
  * Protocolo SysCare
@@ -178,17 +185,17 @@ static void seq_load(void){
         err = settings_load_subtree("syscare");
     }
     if (err) {
-        printk("Falha ao ler o seq da flash (%d): usando %u\n",
-               err, (unsigned int)seq);
+        LOG_ERR("Falha ao ler o seq da flash (%d): usando %u",
+                err, (unsigned int)seq);
         return;
     }
-    printk("Seq atual: %u\n", (unsigned int)seq);
+    LOG_INF("Seq atual: %u", (unsigned int)seq);
 }
 
 static void seq_save(void){
     int err = settings_save_one("syscare/seq", &seq, sizeof(seq));
     if (err) {
-        printk("Falha ao gravar o seq na flash: %d\n", err);
+        LOG_ERR("Falha ao gravar o seq na flash: %d", err);
     }
 }
 
@@ -203,7 +210,7 @@ static int syscare_crypto_init(void){
     status = psa_crypto_init();
 
     if (status != PSA_SUCCESS){
-        printk("Falha no psa_crypto_init: %d\n", status);
+        LOG_ERR("Falha no psa_crypto_init: %d", status);
         return -EIO;
     }
 
@@ -218,7 +225,7 @@ static int syscare_crypto_init(void){
     psa_reset_key_attributes(&attr);
 
     if (status != PSA_SUCCESS){
-        printk("Falha no psa_import_key: %d\n", status);
+        LOG_ERR("Falha no psa_import_key: %d", status);
         return -EIO;
     }
 
@@ -316,7 +323,7 @@ static int syscare_build_payload(
     );
 
     if (status != PSA_SUCCESS) {
-        printk("Falha no HMAC: %d\n", status);
+        LOG_ERR("Falha no HMAC: %d", status);
         return -EIO;
     }
 
@@ -328,8 +335,6 @@ static int syscare_build_payload(
 /* =========================================================
  * Impressao do payload (so para depuracao)
  * ========================================================= */
-
-LOG_MODULE_REGISTER(syscare, LOG_LEVEL_INF);
 
 static void syscare_print_payload(void)
 {
@@ -422,20 +427,20 @@ static int accelerometer_start(void)
     err = srv_accelerometer_init(on_acc_event);
 
     if (err) {
-        printk("Falha ao inicializar o acelerometro: %d\n", err);
+        LOG_ERR("Falha ao inicializar o acelerometro: %d", err);
         return err;
     }
 
     err = srv_accelerometer_freefall_enable(&freefall_cfg);
 
     if (err) {
-        printk("Falha ao ligar a deteccao de queda: %d\n", err);
+        LOG_ERR("Falha ao ligar a deteccao de queda: %d", err);
         return err;
     }
 
-    printk("Deteccao de queda ligada (%u a %u cm).\n",
-           freefall_cfg.min_height_cm,
-           freefall_cfg.max_height_cm);
+    LOG_INF("Deteccao de queda ligada (%u a %u cm)",
+            freefall_cfg.min_height_cm,
+            freefall_cfg.max_height_cm);
 
     return 0;
 }
@@ -457,14 +462,14 @@ static void external_flash_sleep(void)
     int err;
 
     if (!device_is_ready(flash)) {
-        printk("Flash externa indisponivel\n");
+        LOG_WRN("Flash externa indisponivel");
         return;
     }
 
     err = pm_device_action_run(flash, PM_DEVICE_ACTION_SUSPEND);
 
     if (err && err != -EALREADY) {
-        printk("Falha ao adormecer a flash externa: %d\n", err);
+        LOG_ERR("Falha ao adormecer a flash externa: %d", err);
     }
 #endif
 }
@@ -492,10 +497,7 @@ int main(void)
     uint8_t batt = 100;
     uint8_t impact_dg = 0;
 
-    printk("\n");
-    printk("=================================\n");
-    printk("        SysCare Firmware\n");
-    printk("=================================\n");
+    LOG_INF("SysCare Firmware");
 
     /* A flash externa nao e usada: dorme ja no boot */
     external_flash_sleep();
@@ -504,14 +506,14 @@ int main(void)
     err = bt_enable(NULL);
 
     if (err) {
-        printk("Falha ao inicializar Bluetooth: %d\n", err);
+        LOG_ERR("Falha ao inicializar o Bluetooth: %d", err);
         return 0;
     }
 
-    printk("Bluetooth inicializado!\n");
-    printk("Advertising por evento do acelerometro.\n");
-    printk("Heartbeat a cada 10 segundos sem queda.\n");
-    printk("Advertising a cada 2 s; 100 ms por 30 s apos uma queda.\n");
+    LOG_INF("Bluetooth inicializado");
+    LOG_INF("Advertising por evento do acelerometro");
+    LOG_INF("Heartbeat a cada 10 s sem queda");
+    LOG_INF("Advertising a cada 2 s; 100 ms por 30 s apos uma queda");
 
     /* Sem a chave importada nao ha como assinar: nao anuncia */
     err = syscare_crypto_init();
@@ -536,7 +538,7 @@ int main(void)
     );
 
     if (err) {
-        printk("Falha ao montar payload inicial: %d\n", err);
+        LOG_ERR("Falha ao montar o payload inicial: %d", err);
         return 0;
     }
 
@@ -553,7 +555,7 @@ int main(void)
      * parar a transmissao; so a troca de intervalo reinicia.
      */
 
-    printk("Iniciando advertising BLE...\n");
+    LOG_DBG("Iniciando o advertising BLE");
 
     err = bt_le_adv_start(
         &adv_idle,
@@ -564,11 +566,11 @@ int main(void)
     );
 
     if (err) {
-        printk("Falha ao iniciar advertising: %d\n", err);
+        LOG_ERR("Falha ao iniciar o advertising: %d", err);
         return 0;
     }
 
-    printk("Advertising iniciado com sucesso!\n");
+    LOG_INF("Advertising iniciado");
 
     /*
      * Liga o acelerometro depois do advertising: se ele
@@ -599,7 +601,7 @@ int main(void)
             wait = K_MSEC(MAX(left, 0));
         }
 
-        printk("\nAguardando proximo evento...\n");
+        LOG_DBG("Aguardando o proximo evento");
 
         if (k_msgq_get(&acc_event_q, &acc_evt, wait) == 0) {
 
@@ -636,14 +638,10 @@ int main(void)
              */
             impact_dg = 150;
 
-            printk("\n");
-            printk("=================================\n");
-            printk("QUEDA DETECTADA!\n");
-            printk("Duracao: %u ms, altura estimada: ~%u cm\n",
-                   (unsigned int)acc_evt.duration_ms,
-                   (unsigned int)acc_evt.height_cm);
-            printk("Sequencia: %u\n", (unsigned int)seq);
-            printk("=================================\n");
+            LOG_INF("QUEDA DETECTADA: duracao %u ms, altura estimada ~%u cm, seq %u",
+                    (unsigned int)acc_evt.duration_ms,
+                    (unsigned int)acc_evt.height_cm,
+                    (unsigned int)seq);
 
         } else {
 
@@ -657,8 +655,7 @@ int main(void)
             event = SYSCARE_EVT_HEARTBEAT;
             impact_dg = 0;
 
-            printk("\nHeartbeat normal.\n");
-            printk("Sequencia: %u\n", (unsigned int)seq);
+            LOG_INF("Heartbeat, seq %u", (unsigned int)seq);
         }
 
         /*
@@ -678,7 +675,7 @@ int main(void)
         );
 
         if (err) {
-            printk("Falha ao montar payload: %d\n", err);
+            LOG_ERR("Falha ao montar o payload: %d", err);
             continue;
         }
 
@@ -693,7 +690,7 @@ int main(void)
          * o reinicio ja publica os dados novos.
          */
 
-        printk("Atualizando advertising BLE...\n");
+        LOG_DBG("Atualizando o advertising BLE");
 
         if (new_interval) {
             err = adv_set_interval(new_interval);
@@ -707,12 +704,11 @@ int main(void)
         }
 
         if (err) {
-            printk("Falha ao atualizar advertising: %d\n", err);
+            LOG_ERR("Falha ao atualizar o advertising: %d", err);
             continue;
         }
 
-        printk("Advertising atualizado com sucesso!\n");
-        printk("Transmissao continua ativa.\n");
+        LOG_DBG("Advertising atualizado; a transmissao continua ativa");
     }
 
     return 0;

@@ -22,9 +22,12 @@
 #include <zephyr/devicetree.h>
 #include <zephyr/drivers/uart.h>
 #include <zephyr/kernel.h>
-#include <zephyr/sys/printk.h>
+#include <zephyr/logging/log.h>
 
 #include "srv_accelerometer.h"
+
+/* Mensagens pelo log do Zephyr, e nao por printk */
+LOG_MODULE_REGISTER(acc_validation, LOG_LEVEL_INF);
 
 #define STATUS_PERIOD   K_SECONDS(10)
 
@@ -73,45 +76,41 @@ int main(void)
 
     wait_for_terminal();
 
-    printk("\n");
-    printk("=================================\n");
-    printk("  SysCare - acc_validation\n");
-    printk("  Fase 5: queda livre\n");
-    printk("=================================\n");
+    LOG_INF("SysCare - acc_validation, fase 5: queda livre");
 
     err = srv_accelerometer_init(on_acc_event);
     if (err) {
         while (1) {
-            printk("srv_accelerometer_init: erro %d (ver o log acima)\n", err);
+            LOG_ERR("srv_accelerometer_init: erro %d (ver o log acima)", err);
             k_sleep(STATUS_PERIOD);
         }
     }
 
-    printk("Pedido:   low-g %u mg, high-g %u mg, %u a %u cm, debounce %u ms\n",
-           ff.lowg_mg, ff.highg_mg, ff.min_height_cm, ff.max_height_cm, ff.debounce_ms);
+    LOG_INF("Pedido:   low-g %u mg, high-g %u mg, %u a %u cm, debounce %u ms",
+            ff.lowg_mg, ff.highg_mg, ff.min_height_cm, ff.max_height_cm, ff.debounce_ms);
 
     err = srv_accelerometer_freefall_enable(&ff);
     if (err) {
         while (1) {
-            printk("srv_accelerometer_freefall_enable: erro %d\n", err);
+            LOG_ERR("srv_accelerometer_freefall_enable: erro %d", err);
             k_sleep(STATUS_PERIOD);
         }
     }
 
-    printk("Aplicado: low-g %u mg, high-g %u mg, %u a %u cm, debounce %u ms\n",
-           ff.lowg_mg, ff.highg_mg, ff.min_height_cm, ff.max_height_cm, ff.debounce_ms);
-    printk("Aguardando quedas...\n");
+    LOG_INF("Aplicado: low-g %u mg, high-g %u mg, %u a %u cm, debounce %u ms",
+            ff.lowg_mg, ff.highg_mg, ff.min_height_cm, ff.max_height_cm, ff.debounce_ms);
+    LOG_INF("Aguardando quedas");
 
     while (1) {
         if (k_msgq_get(&event_q, &evt, STATUS_PERIOD) != 0) {
-            printk("(aguardando quedas; %u detectadas ate agora)\n", (unsigned int)falls);
+            LOG_INF("Aguardando quedas; %u detectadas ate agora", (unsigned int)falls);
             continue;
         }
 
         if (evt.type == ACC_EVENT_FREEFALL) {
             falls++;
-            printk(">>> QUEDA LIVRE #%u: duracao %u ms, altura estimada ~%u cm\n",
-                   (unsigned int)falls, evt.duration_ms, evt.height_cm);
+            LOG_INF("QUEDA LIVRE #%u: duracao %u ms, altura estimada ~%u cm",
+                    (unsigned int)falls, evt.duration_ms, evt.height_cm);
         }
     }
 

@@ -185,7 +185,7 @@ Para estimar a autonomia real da pulseira, o firmware foi revisado para manter l
 <p>Tabela 6 - Consumidores revisados no firmware</p>
 </div>
 
-O mesmo código gera dois builds. O de desenvolvimento mantém o console pela USB e os logs. O de baixo consumo soma o arquivo `baixo_consumo.conf` à configuração (no nRF Connect for VS Code, em *Extra Kconfig fragments*) e retira a pilha USB, o console, os logs e as mensagens de inicialização. A gravação continua pelo bootloader UF2. Para medir, a pulseira deve ser alimentada pela bateria, com a USB desconectada, e a corrente deve ser medida em série com a bateria, por exemplo com o Power Profiler Kit II; com a USB ligada, o carregador e o regulador da placa entram na medida.
+O mesmo código gera dois builds. O de desenvolvimento mantém o console pela USB e os logs: as mensagens do firmware usam o subsistema de log do Zephyr, e não o `printk`, então cada linha sai com o tempo, o nível (informação, aviso ou erro) e o módulo de origem. O de baixo consumo soma o arquivo `baixo_consumo.conf` à configuração (no nRF Connect for VS Code, em *Extra Kconfig fragments*) e retira a pilha USB, o console, os logs e as mensagens de inicialização. A gravação continua pelo bootloader UF2. Para medir, a pulseira deve ser alimentada pela bateria, com a USB desconectada, e a corrente deve ser medida em série com a bateria, por exemplo com o Power Profiler Kit II; com a USB ligada, o carregador e o regulador da placa entram na medida.
 
 ### 4.4. Próximos passos
 
