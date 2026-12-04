@@ -101,14 +101,15 @@ LOG_MODULE_REGISTER(syscare, LOG_LEVEL_INF);
  */
 static const struct bt_le_adv_param adv_idle = BT_LE_ADV_PARAM_INIT(
     BT_LE_ADV_OPT_USE_IDENTITY,
-    0x0C80,
-    0x0CD0,
+    BT_GAP_MS_TO_ADV_INTERVAL(2000), /* = 3200 ticks = 0x00A0 */
+    BT_GAP_MS_TO_ADV_INTERVAL(2050), /* = 3280 ticks = 0x00B0 */
     NULL);
 
+// 1 tick = 0,625 ms
 static const struct bt_le_adv_param adv_alert = BT_LE_ADV_PARAM_INIT(
     BT_LE_ADV_OPT_USE_IDENTITY,
-    0x00A0,
-    0x00B0,
+    BT_GAP_MS_TO_ADV_INTERVAL(100), /* = 160 ticks = 0x00A0 */
+    BT_GAP_MS_TO_ADV_INTERVAL(110), /* = 176 ticks = 0x00B0 */
     NULL);
 
 /*
