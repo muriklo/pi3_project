@@ -29,6 +29,7 @@
 
 #include "beacon.h"
 #include "srv_accelerometer.h"
+#include "ui_button.h"
 #include "ui_led.h"
 
 /*
@@ -112,6 +113,29 @@ static int accelerometer_start(void)
 }
 
 /* =========================================================
+ * Botao
+ * ========================================================= */
+
+/*
+ * Retorno visual do gesto: o LED fica aceso enquanto o botao e segurado
+ * e volta ao modo atual ao soltar ou ao completar o tempo. A acao do
+ * gesto (pedido de socorro ou cancelamento) entra com a maquina de
+ * estados. Roda na workqueue do sistema.
+ */
+static void on_button(enum ui_button_evt evt)
+{
+    switch (evt) {
+    case UI_BUTTON_PRESSED:
+        ui_led_hold(true);
+        break;
+    case UI_BUTTON_RELEASED:
+    case UI_BUTTON_HELD:
+        ui_led_hold(false);
+        break;
+    }
+}
+
+/* =========================================================
  * Consumo
  * ========================================================= */
 
@@ -155,6 +179,9 @@ int main(void)
 
     /* Sem o LED a pulseira ainda anuncia: o erro so fica no log */
     (void)ui_led_init();
+
+    /* Idem para o botao: sem ele, a queda continua sendo detectada */
+    (void)ui_button_init(on_button);
 
     /* Sem o anuncio no ar a pulseira nao serve para nada: para aqui */
     err = beacon_init();
