@@ -12,4 +12,5 @@ target_sources(app PRIVATE
     src/beacon.c
     src/ui_led.c
     src/ui_button.c
+    src/controller.c
 )

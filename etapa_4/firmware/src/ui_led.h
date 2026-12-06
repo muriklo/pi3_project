@@ -6,7 +6,8 @@
  *   - UI_LED_BLINK: pisca 100 ms a cada 2 s (alerta no ar).
  *
  * Por cima do modo, ui_led_hold() mantem o LED aceso fixo enquanto o
- * botao esta sendo segurado; ao soltar, volta ao modo atual.
+ * botao esta sendo segurado; ao soltar, volta ao modo atual. Trocar o
+ * modo tambem encerra o aceso fixo: o LED passa a mostrar o modo novo.
  *
  * Quem escreve no pino e so o work do LED, na workqueue do sistema: as
  * funcoes abaixo guardam o pedido e agendam o work, e podem ser chamadas
@@ -31,16 +32,14 @@ enum ui_led_mode {
 int ui_led_init(void);
 
 /**
- * Troca o modo do LED. O pisca recomeca com o LED aceso, para o aviso
- * aparecer na hora.
+ * Troca o modo do LED e encerra o aceso fixo, se houver. O pisca recomeca
+ * com o LED aceso, para o aviso aparecer na hora.
  */
 void ui_led_set(enum ui_led_mode mode);
 
 /**
- * Liga (true) ou desliga (false) o aceso fixo do botao segurado.
- *
- * Ao terminar um gesto, troque o modo antes de desligar o aceso fixo:
- * assim o LED vai direto ao modo novo, sem mostrar o anterior.
+ * Liga (true) ou desliga (false) o aceso fixo do botao segurado, ate o
+ * proximo ui_led_set().
  */
 void ui_led_hold(bool on);
 

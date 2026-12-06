@@ -94,11 +94,14 @@ int ui_led_init(void)
 void ui_led_set(enum ui_led_mode new_mode)
 {
     atomic_set(&mode, new_mode);
+    atomic_clear(&hold);    /* o modo novo encerra o aceso fixo */
     led_request();
 }
 
 void ui_led_hold(bool on)
 {
-    atomic_set(&hold, on);
-    led_request();
+    /* So age se mudou: soltar depois de uma troca de modo nao mexe no pisca */
+    if (atomic_set(&hold, on) != on) {
+        led_request();
+    }
 }
