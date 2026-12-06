@@ -4,7 +4,7 @@
  * Todos os eventos da pulseira chegam aqui, por uma fila:
  *   - queda, do acelerometro (workqueue do sistema);
  *   - botao pressionado, solto e segurado (workqueue do sistema);
- *   - heartbeat e fim do alerta, de dois k_timer (ISR).
+ *   - heartbeat e fim do anuncio, de dois k_timer (ISR).
  * As fontes so colocam o evento na fila, sem esperar. O controlador tira
  * os eventos numa unica thread e chama a acao da tabela de transicoes;
  * e o unico que mexe no beacon e no modo do LED, entao nada aqui precisa
@@ -39,11 +39,12 @@ LOG_MODULE_REGISTER(controller, LOG_LEVEL_INF);
 #define HEARTBEAT_PERIOD    K_SECONDS(10)
 
 /*
- * O anuncio do evento fica no ar a cada 100 ms por este tempo (sem ser
- * trocado pelo heartbeat), para os celulares por perto terem varias
- * chances de ouvir. Depois a pulseira volta ao repouso.
+ * O anuncio de um evento (alerta ou cancelamento) fica no ar a cada
+ * 100 ms por este tempo, sem ser trocado pelo heartbeat, para os
+ * celulares por perto terem varias chances de ouvir. Depois a pulseira
+ * volta ao repouso. E tambem a janela para cancelar um alerta.
  */
-#define ALERT_DURATION      K_SECONDS(CONFIG_SYSCARE_ALERT_DURATION_S)
+#define ANNOUNCE_DURATION   K_SECONDS(CONFIG_SYSCARE_ALERT_DURATION_S)
 
 /*
  * O sensor nao mede a intensidade do impacto, so a duracao da queda (e
@@ -72,12 +73,14 @@ static acc_freefall_config_t freefall_cfg = {
 enum state {
     REPOUSO,
     ALERTA,
+    CANCELADO,
     ANY,        /* so na tabela: "qualquer estado" / "continua no mesmo" */
 };
 
 static const char *const state_name[] = {
     [REPOUSO] = "REPOUSO",
     [ALERTA] = "ALERTA",
+    [CANCELADO] = "CANCELADO",
 };
 
 enum event {
@@ -86,7 +89,7 @@ enum event {
     EVT_BUTTON_RELEASED,    /* soltou antes do tempo */
     EVT_BUTTON_HELD,        /* segurou o tempo todo (gesto) */
     EVT_HEARTBEAT,          /* timer de 10 s */
-    EVT_ALERT_END,          /* timer de 30 s */
+    EVT_ANNOUNCE_END,       /* timer de 30 s */
 };
 
 static const char *const event_name[] = {
@@ -95,7 +98,7 @@ static const char *const event_name[] = {
     [EVT_BUTTON_RELEASED] = "botao solto",
     [EVT_BUTTON_HELD] = "botao segurado",
     [EVT_HEARTBEAT] = "heartbeat",
-    [EVT_ALERT_END] = "fim do alerta",
+    [EVT_ANNOUNCE_END] = "fim do anuncio",
 };
 
 struct controller_evt {
@@ -113,6 +116,7 @@ typedef void (*action_t)(const struct controller_evt *evt);
 static void send_heartbeat(const struct controller_evt *evt);
 static void send_fall(const struct controller_evt *evt);
 static void send_panic(const struct controller_evt *evt);
+static void send_cancel(const struct controller_evt *evt);
 static void press_start(const struct controller_evt *evt);
 static void press_end(const struct controller_evt *evt);
 static void gesture_ignored(const struct controller_evt *evt);
@@ -131,16 +135,22 @@ struct transition {
  * liga o LED e os timers do estado novo.
  */
 static const struct transition table[] = {
-    /* estado    evento               acao             proximo */
-    { REPOUSO,   EVT_HEARTBEAT,       send_heartbeat,  REPOUSO },
-    { REPOUSO,   EVT_FALL,            send_fall,       ALERTA  },
-    { REPOUSO,   EVT_BUTTON_HELD,     send_panic,      ALERTA  },
-    { ALERTA,    EVT_ALERT_END,       NULL,            REPOUSO },
+    /* estado    evento               acao             proximo   */
+    { REPOUSO,   EVT_HEARTBEAT,       send_heartbeat,  REPOUSO   },
+    { REPOUSO,   EVT_FALL,            send_fall,       ALERTA    },
+    { REPOUSO,   EVT_BUTTON_HELD,     send_panic,      ALERTA    },
+
+    { ALERTA,    EVT_BUTTON_HELD,     send_cancel,     CANCELADO },
+    { ALERTA,    EVT_ANNOUNCE_END,    NULL,            REPOUSO   },
+
+    { CANCELADO, EVT_FALL,            send_fall,       ALERTA    },
+    { CANCELADO, EVT_BUTTON_HELD,     send_panic,      ALERTA    },
+    { CANCELADO, EVT_ANNOUNCE_END,    NULL,            REPOUSO   },
 
     /* Em qualquer estado: LED aceso enquanto o botao e segurado */
-    { ANY,       EVT_BUTTON_PRESSED,  press_start,     ANY     },
-    { ANY,       EVT_BUTTON_RELEASED, press_end,       ANY     },
-    { ANY,       EVT_BUTTON_HELD,     gesture_ignored, ANY     },
+    { ANY,       EVT_BUTTON_PRESSED,  press_start,     ANY       },
+    { ANY,       EVT_BUTTON_RELEASED, press_end,       ANY       },
+    { ANY,       EVT_BUTTON_HELD,     gesture_ignored, ANY       },
 };
 
 /* =========================================================
@@ -199,14 +209,14 @@ static void heartbeat_expired(struct k_timer *timer)
     post_type(EVT_HEARTBEAT);
 }
 
-static void alert_expired(struct k_timer *timer)
+static void announce_expired(struct k_timer *timer)
 {
     ARG_UNUSED(timer);
-    post_type(EVT_ALERT_END);
+    post_type(EVT_ANNOUNCE_END);
 }
 
 static K_TIMER_DEFINE(heartbeat_timer, heartbeat_expired, NULL);
-static K_TIMER_DEFINE(alert_timer, alert_expired, NULL);
+static K_TIMER_DEFINE(announce_timer, announce_expired, NULL);
 
 static int accelerometer_start(void)
 {
@@ -284,6 +294,19 @@ static void send_panic(const struct controller_evt *evt)
     announce(SYSCARE_EVT_PANIC, 0);
 }
 
+/*
+ * Falso positivo: o cancelamento leva o seq seguinte ao do alerta, e o
+ * app e a API cancelam o alerta de seq - 1.
+ */
+static void send_cancel(const struct controller_evt *evt)
+{
+    ARG_UNUSED(evt);
+
+    LOG_INF("ALERTA CANCELADO pelo botao (alerta seq %u)",
+            (unsigned int)beacon_seq());
+    announce(SYSCARE_EVT_CANCEL, 0);
+}
+
 static void press_start(const struct controller_evt *evt)
 {
     ARG_UNUSED(evt);
@@ -316,7 +339,7 @@ static void gesture_ignored(const struct controller_evt *evt)
 static void enter(enum state s)
 {
     k_timer_stop(&heartbeat_timer);
-    k_timer_stop(&alert_timer);
+    k_timer_stop(&announce_timer);
 
     switch (s) {
     case REPOUSO:
@@ -326,7 +349,11 @@ static void enter(enum state s)
         break;
     case ALERTA:
         ui_led_set(UI_LED_BLINK);
-        k_timer_start(&alert_timer, ALERT_DURATION, K_NO_WAIT);
+        k_timer_start(&announce_timer, ANNOUNCE_DURATION, K_NO_WAIT);
+        break;
+    case CANCELADO:
+        ui_led_set(UI_LED_OFF);
+        k_timer_start(&announce_timer, ANNOUNCE_DURATION, K_NO_WAIT);
         break;
     default:
         break;
@@ -359,7 +386,8 @@ static void dispatch(const struct controller_evt *evt)
      * Aviso de um timer que ja foi parado ou reiniciado depois de
      * expirar (ficou na fila): so vale se expirou desde o ultimo inicio.
      */
-    if (evt->type == EVT_ALERT_END && k_timer_status_get(&alert_timer) == 0) {
+    if (evt->type == EVT_ANNOUNCE_END &&
+        k_timer_status_get(&announce_timer) == 0) {
         return;
     }
 

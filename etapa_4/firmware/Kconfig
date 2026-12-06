@@ -18,7 +18,8 @@ config SYSCARE_ALERT_DURATION_S
 	help
 	  Depois de uma queda ou de um pedido de socorro, o anuncio do evento
 	  fica no ar a cada 100 ms por este tempo, com o LED piscando; depois
-	  a pulseira volta ao repouso.
+	  a pulseira volta ao repouso. E tambem a janela para cancelar o
+	  alerta segurando o botao, e o tempo que o cancelamento fica no ar.
 
 endmenu
 

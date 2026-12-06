@@ -3,7 +3,8 @@
  *
  * Monta o payload SysCare assinado (HMAC-SHA256 truncado), guarda o numero
  * de sequencia na flash e controla o advertising nao conectavel:
- *   - evento (queda, panico...): seq avanca e o anuncio vai a cada 100 ms;
+ *   - evento (queda, panico, cancelamento): seq avanca e o anuncio vai a
+ *     cada 100 ms;
  *   - heartbeat: repete o seq atual e o anuncio vai a cada 2 s.
  *
  * Contrato: etapa_4/software/api/docs/ble_payload.md.
@@ -23,6 +24,7 @@
 #define SYSCARE_EVT_IMMOBILITY   0x03
 #define SYSCARE_EVT_LOW_BATTERY  0x04
 #define SYSCARE_EVT_HEARTBEAT    0x05
+#define SYSCARE_EVT_CANCEL       0x06   /* cancela o evento de seq - 1 */
 
 /**
  * Liga o Bluetooth, importa a chave do HMAC, le o seq da flash e inicia o

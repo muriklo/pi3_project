@@ -8,6 +8,13 @@
  *   ALERTA: o anuncio do evento fica no ar a cada 100 ms, LED pisca
  *   100 ms a cada 2 s.
  *     - nova queda          -> ignorada (o alerta ja esta no ar)
+ *     - segurar o botao 3 s -> anuncia 0x06 (cancelamento, falso
+ *                              positivo) e vai para CANCELADO
+ *     - fim dos 30 s        -> REPOUSO
+ *
+ *   CANCELADO: o cancelamento fica no ar a cada 100 ms, LED apagado.
+ *     - queda               -> anuncia 0x01 e vai para ALERTA
+ *     - segurar o botao 3 s -> anuncia 0x02 e vai para ALERTA
  *     - fim dos 30 s        -> REPOUSO
  *
  * Em qualquer estado, o LED fica aceso fixo enquanto o botao e segurado.
