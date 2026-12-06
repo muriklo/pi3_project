@@ -10,7 +10,8 @@
  *   3. Atualiza os dados do advertising BLE, sem parar a transmissao
  *
  * O advertising anuncia a cada 2 s em repouso e a cada 100 ms nos 30 s
- * depois de uma queda; so a troca de intervalo o reinicia. O acelerometro
+ * depois de uma queda; so a troca de intervalo o reinicia. Nesses 30 s o
+ * LED de alerta (src/ui_led.c) pisca 100 ms a cada 2 s. O acelerometro
  * vem do modulo lib/ (servico srv_accelerometer); se ele falhar, o
  * firmware segue so com os heartbeats.
  *
@@ -28,6 +29,7 @@
 
 #include "beacon.h"
 #include "srv_accelerometer.h"
+#include "ui_led.h"
 
 /*
  * Mensagens pelo subsistema de log do Zephyr, e nao por printk: cada linha
@@ -151,6 +153,9 @@ int main(void)
     /* A flash externa nao e usada: dorme ja no boot */
     external_flash_sleep();
 
+    /* Sem o LED a pulseira ainda anuncia: o erro so fica no log */
+    (void)ui_led_init();
+
     /* Sem o anuncio no ar a pulseira nao serve para nada: para aqui */
     err = beacon_init();
     if (err) {
@@ -195,6 +200,9 @@ int main(void)
             /* Anuncia a cada 100 ms ate o fim da janela de emergencia */
             emergency_end = k_uptime_get() + EMERGENCY_DURATION_MS;
 
+            /* Avisa quem usa a pulseira: pisca enquanto o alerta esta no ar */
+            ui_led_set(UI_LED_BLINK);
+
             err = beacon_send_event(SYSCARE_EVT_FALL, FALL_IMPACT_DG);
 
             LOG_INF("QUEDA DETECTADA: duracao %u ms, altura estimada ~%u cm, seq %u",
@@ -204,8 +212,11 @@ int main(void)
 
         } else {
 
-            /* Fim da emergencia (ou repouso): heartbeat a cada 2 s */
-            emergency_end = 0;
+            /* Fim da emergencia: LED apaga e o heartbeat volta a 2 s */
+            if (emergency_end) {
+                ui_led_set(UI_LED_OFF);
+                emergency_end = 0;
+            }
 
             err = beacon_send_heartbeat();
 

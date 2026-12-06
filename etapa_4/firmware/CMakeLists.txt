@@ -10,4 +10,5 @@ project(firmware)
 target_sources(app PRIVATE
     src/main.c
     src/beacon.c
+    src/ui_led.c
 )
