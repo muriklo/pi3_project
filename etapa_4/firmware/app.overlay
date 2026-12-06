@@ -2,7 +2,58 @@
  * SysCare - firmware integrado: overlay do devicetree para a XIAO nRF52840
  *
  * A pinagem e a alimentacao do acelerometro ficam no modulo lib/,
- * compartilhadas com o app de validacao (acc_validation).
+ * compartilhadas com o app de validacao (acc_validation). O
+ * iim42351_xiao.dtsi desliga o i2c1 e o uart0, que liberam o D5 e o D7.
  */
 
 #include <syscare/iim42351_xiao.dtsi>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+/ {
+	/*
+	 * Botao de alerta no D5 (P0.05), ativo em nivel baixo. O pull-up de
+	 * 10k e o RC (150 ohm em serie, 100 nF) estao na placa, entao o pino
+	 * nao liga o pull-up interno. O driver gpio-keys ainda filtra os
+	 * repiques por software e entrega INPUT_KEY_0 ao subsistema de input
+	 * (1 = pressionado, 0 = solto).
+	 */
+	botoes_syscare {
+		compatible = "gpio-keys";
+		debounce-interval-ms = <30>;
+
+		botao_alerta: botao_alerta {
+			gpios = <&xiao_d 5 GPIO_ACTIVE_LOW>;
+			label = "Botao de alerta";
+			zephyr,code = <INPUT_KEY_0>;
+		};
+	};
+
+	/*
+	 * LED de alerta no D7 (P1.12), aceso em nivel alto. Fica num no
+	 * proprio para nao se misturar com o LED RGB da placa (no "leds").
+	 */
+	leds_syscare {
+		compatible = "gpio-leds";
+
+		led_alerta: led_alerta {
+			gpios = <&xiao_d 7 GPIO_ACTIVE_HIGH>;
+			label = "LED de alerta";
+		};
+	};
+
+	aliases {
+		botao-alerta = &botao_alerta;
+		led-alerta = &led_alerta;
+	};
+};
+
+/*
+ * O botao usa o SENSE do pino (evento PORT), e nao um canal do GPIOTE em
+ * modo evento. Pela especificacao do nRF52840, o sistema parado gasta
+ * 2,36 uA acordando pelo evento PORT e 17,37 uA com um canal em modo
+ * evento ativo. O ganho so aparece quando nenhum pino usar canal: hoje o
+ * INT1 do acelerometro (D2, P0.28) ainda usa um.
+ */
+&gpio0 {
+	sense-edge-mask = <(1 << 5)>;
+};
