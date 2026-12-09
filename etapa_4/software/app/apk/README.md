@@ -1,6 +1,11 @@
 # APKs do aplicativo
 
-Versão **1.2.0** (código 3), gerada a partir do código desta pasta (`etapa_4/software/app`), com o servidor na nuvem como padrão e o Firebase ativo para o aviso por *push*.
+Versão **1.3.0** (código 5), gerada a partir do código desta pasta (`etapa_4/software/app`), com o servidor na nuvem como padrão e o Firebase ativo para o aviso por *push*.
+
+Novidades da 1.3.0:
+- o celular de quem usa a pulseira avisa em voz alta quando o alerta é enviado;
+- o alerta pode ser cancelado segurando o botão da pulseira por 3 segundos (firmware com o botão);
+- ícone novo do SysCare (escudo com a linha de batimento), também na barra de notificações; o desenho é gerado por `icone/gerar_icone.py`.
 
 | Arquivo | Para qual celular |
 |---|---|
