@@ -7,4 +7,10 @@ find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 
 project(firmware)
 
-target_sources(app PRIVATE src/main.c)
+target_sources(app PRIVATE
+    src/main.c
+    src/beacon.c
+    src/ui_led.c
+    src/ui_button.c
+    src/controller.c
+)

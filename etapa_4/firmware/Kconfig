@@ -1,0 +1,26 @@
+# SysCare - opcoes da aplicacao (aparecem no menuconfig, menu "SysCare")
+
+menu "SysCare"
+
+config SYSCARE_BUTTON_HOLD_MS
+	int "Tempo segurando o botao para acionar o gesto (ms)"
+	default 3000
+	range 1000 10000
+	help
+	  Segurar o botao de alerta por este tempo aciona o gesto da pulseira:
+	  em repouso, pede socorro; durante o alerta, cancela. Soltar antes
+	  nao faz nada.
+
+config SYSCARE_ALERT_DURATION_S
+	int "Tempo do alerta no ar (s)"
+	default 30
+	range 10 120
+	help
+	  Depois de uma queda ou de um pedido de socorro, o anuncio do evento
+	  fica no ar a cada 100 ms por este tempo, com o LED piscando; depois
+	  a pulseira volta ao repouso. E tambem a janela para cancelar o
+	  alerta segurando o botao, e o tempo que o cancelamento fica no ar.
+
+endmenu
+
+source "Kconfig.zephyr"
