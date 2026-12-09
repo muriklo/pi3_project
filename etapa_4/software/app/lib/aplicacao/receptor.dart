@@ -19,7 +19,8 @@ enum EstadoVarredura { desligado, verificando, escutando, suspenso, aguardandoRe
 enum SituacaoEnvio { naFila, enviado, jaReportado, rejeitado, descartado, semConexao, sessaoExpirada, simulado }
 
 /// SMS pelo plano do celular (Camada 3), enviado logo depois do alarme local.
-enum SituacaoSms { aguardando, enviado, falhou, semPermissao, semContatos, indisponivel }
+/// `dispensado`: a pessoa cancelou na pulseira antes de o SMS sair.
+enum SituacaoSms { aguardando, enviado, falhou, semPermissao, semContatos, indisponivel, dispensado }
 
 /// Um alarme disparado por este celular a partir do radio.
 class AlarmeLocal {
@@ -35,6 +36,9 @@ class AlarmeLocal {
     this.sms = SituacaoSms.aguardando,
     this.smsPara = const [],
     this.smsFalhas = const [],
+    this.smsContatos = const [],
+    this.cancelado = false,
+    this.smsCancelamentoPara = const [],
     this.simulado = false,
   });
 
@@ -54,6 +58,15 @@ class AlarmeLocal {
   final List<String> smsPara;
   final List<String> smsFalhas;
 
+  /// Quem recebeu o SMS do alerta: o SMS de cancelamento vai para os mesmos.
+  final List<ContatoSms> smsContatos;
+
+  /// A API aceitou o cancelamento feito na pulseira: foi falso alarme.
+  final bool cancelado;
+
+  /// Quem recebeu o SMS de que o alerta foi cancelado.
+  final List<String> smsCancelamentoPara;
+
   /// Disparado pelo botao "Simular queda": nao vai para a API.
   final bool simulado;
 
@@ -69,6 +82,9 @@ class AlarmeLocal {
     SituacaoSms? sms,
     List<String>? smsPara,
     List<String>? smsFalhas,
+    List<ContatoSms>? smsContatos,
+    bool? cancelado,
+    List<String>? smsCancelamentoPara,
   }) =>
       AlarmeLocal(
         chave: chave,
@@ -82,6 +98,9 @@ class AlarmeLocal {
         sms: sms ?? this.sms,
         smsPara: smsPara ?? this.smsPara,
         smsFalhas: smsFalhas ?? this.smsFalhas,
+        smsContatos: smsContatos ?? this.smsContatos,
+        cancelado: cancelado ?? this.cancelado,
+        smsCancelamentoPara: smsCancelamentoPara ?? this.smsCancelamentoPara,
         simulado: simulado,
       );
 }
@@ -257,6 +276,9 @@ class Receptor extends Notifier<EstadoReceptor> {
         _alarmar(anuncio, r);
       case Acao.notificarEEnviar:
         _avisar(anuncio);
+      // Cancelamento: nada muda aqui antes de a API conferir a assinatura
+      // (_aoCancelar, na volta do envio).
+      case Acao.cancelarEEnviar:
       case Acao.apenasEnviar:
         break;
     }
@@ -280,15 +302,20 @@ class Receptor extends Notifier<EstadoReceptor> {
     return 'Pulseira $bleId';
   }
 
-  /// Emergencia ouvida pelo radio. Este e o celular da pessoa: ele nao toca
-  /// sirene (decisao de 19/11/2026), so mostra que esta avisando os
-  /// responsaveis. Quem toca a sirene e o celular do responsavel, pelo push.
+  /// Emergencia ouvida pelo radio, no celular da pessoa. Desde 09/12/2026 ele
+  /// avisa em voz alta: dois tons curtos e a frase do evento ("Queda
+  /// detectada. Enviando alerta aos seus contatos de emergencia..."), para a
+  /// pessoa saber que pode cancelar no botao da pulseira. Toca uma vez e e
+  /// diferente da sirene insistente, que continua so no celular do
+  /// responsavel, pelo push.
   void _alarmar(Anuncio a, Recepcao r, {bool simulado = false}) {
     final chave = chaveDoEvento(a);
-    unawaited(ref.read(alarmeProvider).envio(
+    unawaited(ref.read(alarmeProvider).avisoPessoa(
+          evento: a.evento.nomeApi,
           id: idNotificacao(chave),
           titulo: '${simulado ? 'Simulação: ' : ''}${rotulosEvento[a.evento.nomeApi] ?? 'Emergência'}',
-          texto: 'Avisando os responsáveis de ${_quem(a.bleId)}.',
+          texto: 'Avisando os responsáveis de ${_quem(a.bleId)}. '
+              'Para cancelar, segure o botão da pulseira por 3 segundos.',
           payload: 'local:$chave',
         ));
     state = state.copiar(alarmes: {
@@ -329,6 +356,10 @@ class Receptor extends Notifier<EstadoReceptor> {
     final localizacao = ref.read(localizacaoProvider);
     final posicao = await localizacao.recente() ??
         await localizacao.atual().timeout(const Duration(seconds: 15), onTimeout: () => null);
+    // Cancelado na pulseira enquanto o GPS respondia: o SMS nem sai.
+    if (state.alarmes[chave]?.cancelado ?? false) {
+      return _atualizarAlarme(chave, (x) => x.copiar(sms: SituacaoSms.dispensado));
+    }
     final texto = textoSms(
       tipo: a.evento.nomeApi,
       quem: _quem(a.bleId),
@@ -336,21 +367,50 @@ class Receptor extends Notifier<EstadoReceptor> {
       posicao: posicao,
       teste: teste,
     );
-    final para = <String>[];
+    final enviados = <ContatoSms>[];
     final falhas = <String>[];
     for (final c in contatos) {
       try {
         await sms.enviar(c.telefone, texto);
-        para.add(c.nome);
+        enviados.add(c);
       } catch (_) {
         falhas.add(c.nome);
       }
     }
     _atualizarAlarme(chave, (x) => x.copiar(
-          sms: para.isEmpty ? SituacaoSms.falhou : SituacaoSms.enviado,
-          smsPara: para,
+          sms: enviados.isEmpty ? SituacaoSms.falhou : SituacaoSms.enviado,
+          smsPara: [for (final c in enviados) c.nome],
           smsFalhas: falhas,
+          smsContatos: enviados,
         ));
+    // Cancelado enquanto os SMS saiam: _aoCancelar viu o SMS "aguardando" e
+    // deixou o aviso de cancelamento para aqui.
+    if (enviados.isNotEmpty && (state.alarmes[chave]?.cancelado ?? false)) {
+      await _smsCancelamento(chave);
+    }
+  }
+
+  /// SMS de que foi falso alarme, para quem recebeu o SMS do alerta.
+  Future<void> _smsCancelamento(String chave) async {
+    final alarme = state.alarmes[chave];
+    if (alarme == null || alarme.smsContatos.isEmpty) return;
+    final sms = ref.read(smsCelularProvider);
+    final texto = textoSms(
+      tipo: TipoEvento.cancelamento.nomeApi,
+      quem: _quem(alarme.anuncio.bleId),
+      quando: DateTime.now(),
+      teste: alarme.simulado,
+    );
+    final para = <String>[];
+    for (final c in alarme.smsContatos) {
+      try {
+        await sms.enviar(c.telefone, texto);
+        para.add(c.nome);
+      } catch (_) {
+        // Sem sinal: quem nao recebeu ve o alerta como falso alarme no app.
+      }
+    }
+    _atualizarAlarme(chave, (x) => x.copiar(smsCancelamentoPara: para));
   }
 
   /// Guarda no aparelho os telefones dos responsaveis das pulseiras de que o
@@ -431,7 +491,8 @@ class Receptor extends Notifier<EstadoReceptor> {
       proximaEm: r.em,
     ));
     unawaited(rotinas.drenarFila());
-    if (recente != null) return;
+    // O cancelamento nao precisa de posicao: o alerta ja tem a dele.
+    if (recente != null || a.evento == TipoEvento.cancelamento) return;
 
     // Sem posicao recente: o alerta ja foi sem ela; a posicao vai num segundo
     // envio que a API funde ao primeiro (duplicado dentro de 180 s).
@@ -450,6 +511,7 @@ class Receptor extends Notifier<EstadoReceptor> {
 
   // -------------------------------------------------- volta da API ----
   void aoResultadoDoEnvio(ItemFila item, ResultadoItem r) {
+    if (item.anuncio.evento == TipoEvento.cancelamento) return _aoCancelar(item, r);
     final atual = state.alarmes[item.chave];
     if (atual == null) return; // evento sem alarme: bateria, teste, pulseira alheia
     final novo = switch (r.desfecho) {
@@ -474,6 +536,41 @@ class Receptor extends Notifier<EstadoReceptor> {
     };
     if (r.rebaixaAlarme) unawaited(ref.read(alarmeProvider).silenciar(idNotificacao(item.chave)));
     state = state.copiar(alarmes: {...state.alarmes, item.chave: novo});
+  }
+
+  /// Resposta da API ao cancelamento feito na pulseira. So aqui o aviso para
+  /// e o SMS de cancelamento sai: o celular nao confere a assinatura, e um 0x06
+  /// forjado nao pode calar uma queda de verdade (decisao de 09/12/2026). Sem
+  /// internet, o cancelamento espera na fila e o alerta continua valendo.
+  void _aoCancelar(ItemFila item, ResultadoItem r) {
+    final aceito = r.desfecho == Desfecho.enviado || r.desfecho == Desfecho.duplicado;
+    final cancelamento = item.anuncio;
+    // Pulseira de outra conta: este celular so repassou.
+    if (!aceito || !_daConta.contains(cancelamento.bleId)) return;
+    final alerta = r.envio!.alerta;
+    // O 0x06 de seq N cancela o alerta de seq N - 1.
+    final chave = '${cancelamento.bleId}-${(cancelamento.seq - 1) & 0xFFFF}';
+    // Um responsavel pode ter encerrado antes: o desfecho dele vale, e a API
+    // nao avisou ninguem.
+    final falsoAlarme = alerta.status == 'false_positive';
+    final quem = _quem(cancelamento.bleId);
+    final alarme = ref.read(alarmeProvider);
+    unawaited(alarme.silenciar(idNotificacao(chave)));
+    unawaited(alarme.aviso(
+      id: idNotificacao(chaveDoEvento(cancelamento)),
+      titulo: 'Alerta cancelado',
+      texto: falsoAlarme
+          ? '$quem: falso alarme, cancelado na pulseira. Os responsáveis foram avisados.'
+          : '$quem: o alerta já tinha sido encerrado por um responsável.',
+      payload: 'alerta:${alerta.id}',
+    ));
+    ref.invalidate(alertaProvider(alerta.id));
+    ref.invalidate(alertasProvider);
+
+    final atual = state.alarmes[chave];
+    if (atual == null || atual.cancelado) return;
+    _atualizarAlarme(chave, (x) => x.copiar(cancelado: falsoAlarme, silenciado: true, alertaId: alerta.id));
+    if (falsoAlarme && atual.sms == SituacaoSms.enviado) unawaited(_smsCancelamento(chave));
   }
 
   // ------------------------------------------------- acoes da tela ----

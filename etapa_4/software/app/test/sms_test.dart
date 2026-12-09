@@ -22,6 +22,13 @@ void main() {
       expect(t.codeUnits.every((u) => u < 0x80), isTrue);
     });
 
+    test('cancelamento na pulseira', () {
+      expect(
+        textoSms(tipo: 'cancel', quem: 'Sr. João', quando: quando),
+        'SysCare: ALERTA CANCELADO NA PULSEIRA - Sr. Joao - as 14:05',
+      );
+    });
+
     test('simulacao sai marcada como TESTE', () {
       expect(textoSms(tipo: 'fall', quem: 'Ana', quando: quando, teste: true), startsWith('SysCare TESTE:'));
     });

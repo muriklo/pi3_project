@@ -15,7 +15,8 @@ double? _real(Object? v) => (v as num?)?.toDouble();
 /// papel so, para ficar claro quem ouve a pulseira e quem recebe o alerta.
 enum PapelCelular {
   /// Fica perto de quem usa a pulseira: ouve o radio e envia os alertas.
-  /// Nao toca sirene nem recebe push.
+  /// Nao recebe push. Desde 09/12/2026 avisa em voz alta que os contatos
+  /// estao sendo avisados (sem a sirene insistente do responsavel).
   pessoa,
 
   /// Celular de quem cuida: recebe o push e atende o alerta. Nao ouve o radio.
@@ -244,6 +245,7 @@ const Map<String, String> rotulosEvento = {
   'low_battery': 'Bateria baixa',
   'device_offline': 'Pulseira fora de alcance',
   'test': 'Teste da pulseira',
+  'cancel': 'Alerta cancelado',
 };
 
 const Map<String, String> rotulosStatus = {

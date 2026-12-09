@@ -37,6 +37,7 @@ const _titulos = {
   'fall': 'QUEDA DETECTADA',
   'panic': 'BOTAO DE EMERGENCIA ACIONADO',
   'no_movement': 'IMOBILIDADE PROLONGADA',
+  'cancel': 'ALERTA CANCELADO NA PULSEIRA',
 };
 
 String textoSms({

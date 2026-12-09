@@ -27,16 +27,39 @@ class Alarme {
     importance: Importance.high,
   );
 
-  /// Celular da pessoa: avisa que a queda foi enviada, sem som. Desde
-  /// 19/11/2026 quem toca a sirene e so o celular do responsavel.
-  static const canalEnvio = AndroidNotificationChannel(
-    'syscare_envio',
-    'Quedas enviadas',
-    description: 'Mostra, sem som, que este celular avisou os responsáveis.',
-    importance: Importance.high,
-    playSound: false,
-    enableVibration: false,
-  );
+  /// Celular da pessoa (desde 09/12/2026): dois tons curtos e uma voz que diz
+  /// o que aconteceu e como cancelar (sons/gerar_sons.py). E diferente da
+  /// sirene do responsavel e nao repete: toca uma vez, mesmo no silencioso.
+  /// No Android o som e do canal, entao cada evento tem o seu, pelo nome na API.
+  static const canaisPessoa = {
+    'fall': AndroidNotificationChannel(
+      'syscare_pessoa_queda',
+      'Queda detectada (aviso falado)',
+      description: 'Avisa em voz alta, neste celular, que os contatos estão sendo avisados.',
+      importance: Importance.max,
+      sound: RawResourceAndroidNotificationSound('aviso_queda'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+    ),
+    'panic': AndroidNotificationChannel(
+      'syscare_pessoa_panico',
+      'Botão de emergência (aviso falado)',
+      description: 'Avisa em voz alta, neste celular, que os contatos estão sendo avisados.',
+      importance: Importance.max,
+      sound: RawResourceAndroidNotificationSound('aviso_panico'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+    ),
+    'no_movement': AndroidNotificationChannel(
+      'syscare_pessoa_imobilidade',
+      'Imobilidade (aviso falado)',
+      description: 'Avisa em voz alta, neste celular, que os contatos estão sendo avisados.',
+      importance: Importance.max,
+      sound: RawResourceAndroidNotificationSound('aviso_imobilidade'),
+      audioAttributesUsage: AudioAttributesUsage.alarm,
+    ),
+  };
+
+  /// Canal sem som que o celular da pessoa usou de 19/11 a 09/12/2026.
+  static const _canalEnvioAntigo = 'syscare_envio';
 
   /// Repete o som ate alguem silenciar (Notification.FLAG_INSISTENT).
   static const _flagInsistente = 4;
@@ -54,7 +77,10 @@ class Alarme {
     );
     await _android?.createNotificationChannel(canalEmergencia);
     await _android?.createNotificationChannel(canalAvisos);
-    await _android?.createNotificationChannel(canalEnvio);
+    for (final canal in canaisPessoa.values) {
+      await _android?.createNotificationChannel(canal);
+    }
+    await _android?.deleteNotificationChannel(channelId: _canalEnvioAntigo);
   }
 
   /// Payload da notificacao que abriu o app, se foi assim que ele abriu.
@@ -118,27 +144,37 @@ class Alarme {
         ),
       );
 
-  /// Queda ouvida pelo celular da pessoa: notificacao sem som que abre a
-  /// tela com o andamento do envio.
-  Future<void> envio({required int id, required String titulo, required String texto, required String payload}) =>
-      _plugin.show(
-        id: id,
-        title: titulo,
-        body: texto,
-        payload: payload,
-        notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            canalEnvio.id,
-            canalEnvio.name,
-            channelDescription: canalEnvio.description,
-            importance: Importance.high,
-            priority: Priority.high,
-            playSound: false,
-            enableVibration: false,
-            category: AndroidNotificationCategory.status,
-          ),
+  /// Emergencia ouvida pelo celular da pessoa: o aviso falado do evento
+  /// ([evento] e o nome na API) e uma notificacao que abre a tela com o
+  /// andamento do envio.
+  Future<void> avisoPessoa({
+    required String evento,
+    required int id,
+    required String titulo,
+    required String texto,
+    required String payload,
+  }) {
+    final canal = canaisPessoa[evento] ?? canaisPessoa['fall']!;
+    return _plugin.show(
+      id: id,
+      title: titulo,
+      body: texto,
+      payload: payload,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          canal.id,
+          canal.name,
+          channelDescription: canal.description,
+          importance: Importance.max,
+          priority: Priority.max,
+          sound: canal.sound,
+          audioAttributesUsage: AudioAttributesUsage.alarm,
+          category: AndroidNotificationCategory.alarm,
+          visibility: NotificationVisibility.public,
         ),
-      );
+      ),
+    );
+  }
 
   Future<void> silenciar(int id) => _plugin.cancel(id: id);
 

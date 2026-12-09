@@ -50,7 +50,7 @@ class _PapelTelaState extends ConsumerState<PapelTela> {
               icone: Icons.watch,
               titulo: 'Fica com quem usa a pulseira',
               texto: 'Recebe o sinal da pulseira e, se a pessoa cair, avisa os responsáveis. '
-                  'Não toca sirene e não recebe alertas.',
+                  'Diz em voz alta que o alerta foi enviado e não recebe alertas.',
               selecionado: _escolha == PapelCelular.pessoa,
               aoTocar: () => setState(() => _escolha = PapelCelular.pessoa),
             ),

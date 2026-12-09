@@ -38,6 +38,27 @@ void main() {
       expect(decide(anuncio(seq: 7), d), Acao.alarmarEEnviar);
       expect(decide(anuncio(seq: 7), d), Acao.ignorar);
     });
+
+    test('cancelamento passa uma vez, mesmo com a queda ainda no ar', () {
+      final d = Deduplicador();
+      expect(decide(anuncio(seq: 1001), d), Acao.alarmarEEnviar);
+      expect(decide(anuncio(evento: TipoEvento.cancelamento, seq: 1002), d), Acao.cancelarEEnviar);
+      // O 0x06 fica 30 s no ar, e a queda pode ainda chegar atrasada.
+      expect(decide(anuncio(evento: TipoEvento.cancelamento, seq: 1002), d), Acao.ignorar);
+      expect(decide(anuncio(seq: 1001), d), Acao.ignorar);
+      // Depois o heartbeat repete o seq do cancelamento.
+      expect(decide(anuncio(evento: TipoEvento.heartbeat, seq: 1002), d), Acao.telemetria);
+    });
+
+    test('seq 0 cancela o 65535', () {
+      final d = Deduplicador();
+      expect(decide(anuncio(evento: TipoEvento.panico, seq: 65535), d), Acao.alarmarEEnviar);
+      expect(decide(anuncio(evento: TipoEvento.cancelamento, seq: 0), d), Acao.cancelarEEnviar);
+    });
+
+    test('cancelamento nao e emergencia', () {
+      expect(TipoEvento.cancelamento.ehEmergencia, isFalse);
+    });
   });
 
   group('pulseira de outra conta', () {
@@ -45,6 +66,14 @@ void main() {
       final d = Deduplicador();
       expect(decide(anuncio(bleId: alheia, seq: 3), d), Acao.apenasEnviar);
       expect(decide(anuncio(bleId: alheia, seq: 3), d), Acao.ignorar);
+    });
+
+    test('cancelamento e repassado a API sem mexer em nada aqui', () {
+      final d = Deduplicador();
+      expect(decide(anuncio(bleId: alheia, seq: 3), d), Acao.apenasEnviar);
+      final cancelamento = anuncio(bleId: alheia, evento: TipoEvento.cancelamento, seq: 4);
+      expect(decide(cancelamento, d), Acao.apenasEnviar);
+      expect(decide(cancelamento, d), Acao.ignorar);
     });
 
     test('heartbeat, teste e bateria baixa sao ignorados', () {
