@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.ble import EVENT_CODES, PayloadError, decode_payload  # noqa: E402
+from app.ble import CANCEL, EVENT_CODES, HEARTBEAT, PayloadError, decode_payload  # noqa: E402
 from app.security import build_signed_payload  # noqa: E402
 
 DESTINO = (
@@ -64,7 +64,10 @@ def _invalido(nome: str, raw: bytes) -> dict:
 
 def gerar() -> dict:
     validos = [
-        _valido(f"evento {nome}", anuncio(SECRET, BLE_ID, nome, 43, 87, 32 if nome != "heartbeat" else 0))
+        _valido(
+            f"evento {nome}",
+            anuncio(SECRET, BLE_ID, nome, 43, 87, 0 if nome in (HEARTBEAT, CANCEL) else 32),
+        )
         for nome in EVENT_CODES
     ]
     validos += [
@@ -75,6 +78,11 @@ def gerar() -> dict:
         _valido("impacto saturado em 25,5 g", anuncio(SECRET, BLE_ID, "fall", 7, 60, 255)),
         _valido("bateria zerada", anuncio(SECRET, BLE_ID, "low_battery", 8, 0, 0)),
         _valido("outro ble_id", anuncio(SECRET, "ffee0001", "fall", 9, 70, 40)),
+        # O cancelamento leva o seq do alerta + 1 (docs/ble_payload.md).
+        _valido("queda seq 1001", anuncio(SECRET, BLE_ID, "fall", 1001, 87, 150)),
+        _valido("cancelamento da queda seq 1001", anuncio(SECRET, BLE_ID, CANCEL, 1002, 87, 0)),
+        _valido("panico seq 65535", anuncio(SECRET, BLE_ID, "panic", 65535, 87, 0)),
+        _valido("cancelamento do panico seq 65535", anuncio(SECRET, BLE_ID, CANCEL, 0, 87, 0)),
     ]
 
     base = anuncio(SECRET, BLE_ID, "fall", 43, 87, 32)
@@ -82,7 +90,7 @@ def gerar() -> dict:
         _invalido("13 bytes", base[:13]),
         _invalido("15 bytes", base + b"\x00"),
         _invalido("versao 2", bytes([2]) + base[1:]),
-        _invalido("evento 0x06 desconhecido", base[:5] + bytes([0x06]) + base[6:]),
+        _invalido("evento 0x07 desconhecido", base[:5] + bytes([0x07]) + base[6:]),
         _invalido("evento 0xff desconhecido", base[:5] + bytes([0xFF]) + base[6:]),
     ]
     return {

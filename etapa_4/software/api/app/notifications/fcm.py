@@ -18,6 +18,7 @@ import logging
 
 import httpx
 
+from app.ble import CANCEL
 from app.config import get_settings
 from app.notifications.base import DeliveryResult, NotificationChannel, NotificationMessage
 
@@ -50,7 +51,10 @@ def build_fcm_payload(target: str, message: NotificationMessage) -> dict:
                 "payload": {
                     "aps": {
                         "alert": {"title": message.title, "body": message.body},
-                        "sound": {"critical": 1, "name": "sirene.caf", "volume": 1.0},
+                        # O cancelamento so avisa: sem a sirene critica.
+                        "sound": "default"
+                        if message.event_type == CANCEL
+                        else {"critical": 1, "name": "sirene.caf", "volume": 1.0},
                     }
                 },
             },

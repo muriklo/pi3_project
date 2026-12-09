@@ -43,6 +43,9 @@ class _AlarmeGravador extends Alarme {
   @override
   Future<void> aviso({required int id, required String titulo, required String texto, String? payload}) async =>
       chamadas.add('aviso $id $titulo $payload');
+
+  @override
+  Future<void> silenciar(int id) async => chamadas.add('silenciar $id');
 }
 
 class _PushFalso extends PushFirebase {
@@ -132,6 +135,28 @@ void main() {
       final alarme = _AlarmeGravador();
       expect(await tratarPush(dadosDaApi(), alarme: alarme, ouvidos: {'a1b2c3d4': 43}), isNull);
       expect(alarme.chamadas, isEmpty);
+    });
+
+    test('cancelamento na pulseira: para a sirene e deixa so um aviso', () async {
+      const id = 'f3a9c2d4e5b6478890aabbccddeeff00';
+      final dados = {
+        ...dadosDaApi(tipo: 'cancel'),
+        'status': 'false_positive',
+        'title': 'ALERTA CANCELADO PELA PULSEIRA',
+        'body': 'Sr. Jose - falso alarme, cancelado na pulseira',
+      };
+      final alarme = _AlarmeGravador();
+      // Mesmo que este celular tenha ouvido a queda pelo radio.
+      final aviso = await tratarPush(dados, alarme: alarme, ouvidos: {'a1b2c3d4': 43});
+      expect(aviso!.cancelamento, isTrue);
+      expect(aviso.emergencia, isFalse);
+      expect(aviso.texto, 'Sr. Jose - falso alarme, cancelado na pulseira');
+      expect(alarme.chamadas, [
+        'silenciar ${idDoAlerta(id)}',
+        'aviso ${idDoCancelamento(id)} Alerta cancelado pela pulseira alerta:$id',
+      ]);
+      // Outro id: a tela do alerta nao pode achar que a sirene ainda toca.
+      expect(idDoCancelamento(id), isNot(idDoAlerta(id)));
     });
 
     test('celular da pessoa nunca toca pelo push', () async {

@@ -87,6 +87,20 @@
       }
     },
     {
+      "nome": "evento cancel",
+      "hex": "01a1b2c3d4062b00570059be2627",
+      "esperado": {
+        "version": 1,
+        "ble_id": "a1b2c3d4",
+        "event_type": "cancel",
+        "seq": 43,
+        "battery_pct": 87,
+        "impact_g": 0.0,
+        "signature": "59be2627",
+        "impact_dg": 0
+      }
+    },
+    {
       "nome": "seq 0",
       "hex": "01a1b2c3d4010000641958eaef33",
       "esperado": {
@@ -183,6 +197,62 @@
         "signature": "522c7fa5",
         "impact_dg": 40
       }
+    },
+    {
+      "nome": "queda seq 1001",
+      "hex": "01a1b2c3d401e903579615adadfd",
+      "esperado": {
+        "version": 1,
+        "ble_id": "a1b2c3d4",
+        "event_type": "fall",
+        "seq": 1001,
+        "battery_pct": 87,
+        "impact_g": 15.0,
+        "signature": "15adadfd",
+        "impact_dg": 150
+      }
+    },
+    {
+      "nome": "cancelamento da queda seq 1001",
+      "hex": "01a1b2c3d406ea0357003b4a17e5",
+      "esperado": {
+        "version": 1,
+        "ble_id": "a1b2c3d4",
+        "event_type": "cancel",
+        "seq": 1002,
+        "battery_pct": 87,
+        "impact_g": 0.0,
+        "signature": "3b4a17e5",
+        "impact_dg": 0
+      }
+    },
+    {
+      "nome": "panico seq 65535",
+      "hex": "01a1b2c3d402ffff5700cf85f6ae",
+      "esperado": {
+        "version": 1,
+        "ble_id": "a1b2c3d4",
+        "event_type": "panic",
+        "seq": 65535,
+        "battery_pct": 87,
+        "impact_g": 0.0,
+        "signature": "cf85f6ae",
+        "impact_dg": 0
+      }
+    },
+    {
+      "nome": "cancelamento do panico seq 65535",
+      "hex": "01a1b2c3d40600005700f4f604d4",
+      "esperado": {
+        "version": 1,
+        "ble_id": "a1b2c3d4",
+        "event_type": "cancel",
+        "seq": 0,
+        "battery_pct": 87,
+        "impact_g": 0.0,
+        "signature": "f4f604d4",
+        "impact_dg": 0
+      }
     }
   ],
   "invalidos": [
@@ -202,9 +272,9 @@
       "erro": "versao de protocolo nao suportada: 2"
     },
     {
-      "nome": "evento 0x06 desconhecido",
-      "hex": "01a1b2c3d4062b005720b655d1a6",
-      "erro": "event_type desconhecido: 0x06"
+      "nome": "evento 0x07 desconhecido",
+      "hex": "01a1b2c3d4072b005720b655d1a6",
+      "erro": "event_type desconhecido: 0x07"
     },
     {
       "nome": "evento 0xff desconhecido",

@@ -255,11 +255,13 @@ class _CartaoAlarme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final destaque = !alarme.rebaixado;
+    final destaque = !alarme.rebaixado && !alarme.cancelado;
     final cor = destaque ? Colors.white : null;
     final situacao = alarme.rebaixado
         ? 'Recusado pelo servidor'
-        : alarme.simulado
+        : alarme.cancelado
+            ? 'Cancelado na pulseira · ${hora(alarme.recebidoEm)}'
+            : alarme.simulado
             ? 'Simulação · ${hora(alarme.recebidoEm)}'
             : 'Avisando os responsáveis · ${hora(alarme.recebidoEm)}';
     return Card(

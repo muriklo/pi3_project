@@ -50,6 +50,9 @@ class AvisoPush {
   final int? seq;
 
   bool get emergencia => TipoEvento.values.any((t) => t.nomeApi == tipo && t.ehEmergencia);
+
+  /// A pessoa cancelou o alerta na pulseira (`dispatch_cancel` da API).
+  bool get cancelamento => tipo == TipoEvento.cancelamento.nomeApi;
 }
 
 enum ReacaoPush { alarmar, avisar, jaTocando }
@@ -73,6 +76,10 @@ int idDoAlerta(String alertaId) {
   return h & 0x7fffffff;
 }
 
+/// Id do aviso de cancelamento: outro que o da sirene, para a tela do alerta
+/// nao achar que ela ainda toca.
+int idDoCancelamento(String alertaId) => idDoAlerta('$alertaId:cancelado');
+
 /// Toca o alarme do push. Devolve o aviso quando houve alarme ou aviso novo.
 Future<AvisoPush?> tratarPush(
   Map<String, dynamic> dados, {
@@ -85,6 +92,17 @@ Future<AvisoPush?> tratarPush(
   if (papel == PapelCelular.pessoa) return null;
   final aviso = AvisoPush.deDados(dados);
   if (aviso == null) return null;
+  // Cancelado na pulseira: a sirene deste alerta para e fica so um aviso.
+  if (aviso.cancelamento) {
+    await alarme.silenciar(idDoAlerta(aviso.alertaId));
+    await alarme.aviso(
+      id: idDoCancelamento(aviso.alertaId),
+      titulo: 'Alerta cancelado pela pulseira',
+      texto: aviso.texto,
+      payload: 'alerta:${aviso.alertaId}',
+    );
+    return aviso;
+  }
   switch (decidirPush(aviso, ouvidos)) {
     case ReacaoPush.jaTocando:
       return null;

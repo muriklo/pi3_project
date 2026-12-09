@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.ble import CANCEL
 from app.config import get_settings
 from app.models import (
     Alert,
@@ -25,6 +26,7 @@ from app.models import (
     Device,
     DeliveryStatus,
     EventType,
+    AlertStatus,
     PushToken,
     utcnow,
 )
@@ -88,6 +90,25 @@ def build_message(alert: Alert, device: Device) -> NotificationMessage:
         alert_id=alert.id,
         device_id=alert.device_id,
         event_type=data["event_type"],
+        data=data,
+    )
+
+
+def build_cancel_message(alert: Alert, device: Device) -> NotificationMessage:
+    """Aviso de que a pessoa cancelou o alerta na pulseira.
+
+    O `data` e o mesmo do alerta, com `event_type = "cancel"`: o app acha a
+    sirene pelo `alert_id` (ou por ble_id e seq) e a desliga.
+    """
+    alerta = build_message(alert, device)
+    who = alerta.data["wearer_name"]
+    data = {**alerta.data, "event_type": CANCEL, "status": AlertStatus.FALSE_POSITIVE.value}
+    return NotificationMessage(
+        title="ALERTA CANCELADO PELA PULSEIRA",
+        body=f"{who} - falso alarme, cancelado na pulseira",
+        alert_id=alert.id,
+        device_id=alert.device_id,
+        event_type=CANCEL,
         data=data,
     )
 
@@ -191,4 +212,30 @@ async def dispatch_alert(db: Session, alert: Alert) -> int:
     alert.last_notified_at = utcnow()
     db.commit()
     logger.info("Alerta %s: %d/%d entregas OK.", alert.id, sent, len(plans))
+    return sent
+
+
+async def dispatch_cancel(db: Session, alert: Alert) -> int:
+    """Avisa do cancelamento quem recebeu o alerta. Devolve quantas entregas OK.
+
+    Mesmos destinos da rodada em que o alerta parou: quem so tinha recebido o
+    push recebe push, quem ja tinha recebido SMS recebe SMS. As entregas ficam so
+    no log: o historico do alerta (AlertDelivery) continua contando o alerta.
+    """
+    device = db.get(Device, alert.device_id)
+    if device is None:
+        return 0
+
+    message = build_cancel_message(alert, device)
+    plans = _plan_deliveries(db, alert.device_id, alert.escalation_round)
+    sent = 0
+    for plan in plans:
+        result = await plan.channel.send(plan.target, message)
+        if result.ok:
+            sent += 1
+        else:
+            logger.warning(
+                "Cancelamento do alerta %s nao chegou a %s: %s", alert.id, plan.label, result.error
+            )
+    logger.info("Cancelamento do alerta %s: %d/%d entregas OK.", alert.id, sent, len(plans))
     return sent

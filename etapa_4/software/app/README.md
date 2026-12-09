@@ -94,10 +94,11 @@ Cada anúncio recebido passa por quatro etapas, todas no domínio:
 
 | Código | Evento | Reação no receptor |
 |---|---|---|
-| `0x01` `0x02` `0x03` | Queda, botão de pânico, imobilidade | **Alarme de emergência** (sirene e tela cheia) e envio à API |
+| `0x01` `0x02` `0x03` | Queda, botão de pânico, imobilidade | **Aviso falado** no celular da pessoa e envio à API. Desde 09/12/2026 o aviso são dois tons curtos e a frase do evento, por exemplo "Queda detectada. Enviando alerta aos seus contatos de emergência. Para cancelar, segure o botão da pulseira por três segundos.". Ele toca uma vez, inclusive no modo silencioso, e é diferente da sirene insistente, que toca no celular do responsável pelo *push* |
 | `0x04` | Bateria baixa | Notificação comum, sem sirene, e envio à API |
 | `0x00` | Teste | Notificação discreta de "teste recebido" e envio à API |
 | `0x05` | *Heartbeat* | Atualiza "vista há X min" e alimenta a telemetria (Seção 5.5); **nunca alarma** |
+| `0x06` | Cancelamento (botão segurado durante o alerta) | Envio à API. Só depois que ela aceita, o aviso do alerta de `seq` − 1 para, aparece "Alerta cancelado" e sai o SMS de cancelamento para quem recebeu o SMS do alerta (Seção 4.7) |
 
 4. **Deduplicação.** A pulseira repete o anúncio de emergência a cada 100 ms por 30 s e a cada 500 ms pelos 5 min seguintes. O receptor guarda, em armazenamento persistente, o último `seq` tratado de cada pulseira, e só trata um evento com `seq` mais novo, usando aritmética circular de 16 bits. Assim, nem a repetição do anúncio nem a reabertura do aplicativo tocam a sirene duas vezes pelo mesmo evento.
 
@@ -155,6 +156,8 @@ O iPhone continua atendendo integralmente o papel de responsável.
 ### 4.7 Alarme antes da verificação
 
 O receptor dispara a sirene **antes** de a API verificar a assinatura HMAC, porque a Etapa 1 definiu que o alarme local não depende da rede. A consequência é que um anúncio forjado por alguém ao alcance do rádio toca a sirene. Em um sistema de emergência, deixar de alarmar uma queda real é mais grave que um alarme indevido, então o alarme é mantido. Porém, quando a API responde que a assinatura é inválida ou que o `seq` é antigo, o aplicativo **rebaixa o alarme**: interrompe a sirene e informa que o anúncio foi rejeitado. Sem conexão, o alarme segue ativo. A verificação no próprio celular, que exigiria guardar a chave no aparelho do dono, fica avaliada para a Etapa 3.
+
+O cancelamento feito na pulseira (`0x06`, Etapa 4) segue a regra inversa. Um `0x06` forjado calaria uma queda de verdade e mandaria aos responsáveis um SMS dizendo que foi falso alarme, e o celular não tem a chave para conferir a assinatura. Por isso o celular só silencia o aviso e só manda o SMS de cancelamento **depois** que a API aceita o cancelamento. Sem conexão, o cancelamento espera na fila e o alerta continua valendo. Os responsáveis recebem o *push* "ALERTA CANCELADO PELA PULSEIRA", que cala a sirene deles.
 
 ## 5. Comunicação com a API
 
@@ -293,7 +296,7 @@ O protótipo desta etapa segue a divisão da Seção 2, com cada camada em uma p
 | Aplicação | `lib/aplicacao` | Receptor (máquina de estados da Figura 3), envio da fila, telemetria, sessão e saúde do sistema |
 | Domínio | `packages/syscare_protocol` e `lib/dominio` | Protocolo BLE em Dart puro e entidades da API |
 | Dados | `lib/dados` | Cliente HTTP, varredura BLE, fila em SQLite, cofre da sessão, localização e alarme |
-| Plataforma Android | `android/app/src/main` | Permissões da Seção 4.4, tela de alerta sobre a tela de bloqueio, envio de SMS e o som da sirene, sintetizado para o projeto |
+| Plataforma Android | `android/app/src/main` | Permissões da Seção 4.4, tela de alerta sobre a tela de bloqueio, envio de SMS, o som da sirene, sintetizado para o projeto, e os avisos falados do celular da pessoa, gerados por `sons/gerar_sons.py` |
 
 A validação é feita em três níveis de testes automatizados, todos sem celular nem pulseira: o pacote de protocolo lê os mesmos vetores de bytes gerados pela API; os modelos do aplicativo leem respostas reais capturadas da API; e o envio da fila é testado contra cada linha da tabela de respostas da Seção 5.4. O endereço da API tem um valor padrão definido na compilação e pode ser trocado na tela de entrada, o que permite apontar o aplicativo para o computador que roda o servidor em qualquer rede local durante os testes de campo, sem gerar outro APK. Sem a pulseira, o anúncio é simulado por um segundo celular com um aplicativo de anúncio BLE, usando os bytes gerados pela própria API.
 

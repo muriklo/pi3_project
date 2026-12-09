@@ -16,7 +16,11 @@ enum TipoEvento {
   panico(0x02, 'panic'),
   imobilidade(0x03, 'no_movement'),
   bateriaBaixa(0x04, 'low_battery'),
-  heartbeat(0x05, 'heartbeat');
+  heartbeat(0x05, 'heartbeat'),
+
+  /// Botao segurado durante o alerta: cancela o alerta de seq - 1. Nunca
+  /// vira alerta; o celular so silencia depois que a API aceita.
+  cancelamento(0x06, 'cancel');
 
   const TipoEvento(this.codigo, this.nomeApi);
 

@@ -57,6 +57,11 @@ Future<void> main() async {
       if (aviso == null) return;
       // O Inicio mostra os alertas abertos no topo: busca de novo.
       container.invalidate(alertasProvider);
+      if (aviso.cancelamento) {
+        // A tela do alerta, se aberta, passa a mostrar o falso alarme.
+        container.invalidate(alertaProvider(aviso.alertaId));
+        container.invalidate(sirenePushProvider(aviso.alertaId));
+      }
       if (aviso.emergencia) container.read(roteadorProvider).push('/alerta/${aviso.alertaId}');
     });
     unawaited(container.read(registroPushProvider).registrar());

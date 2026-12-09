@@ -38,6 +38,7 @@ class AlertaTela extends ConsumerWidget {
     final tipo = alerta?.tipo ?? local!.anuncio.evento.nomeApi;
     final emergenciaAtiva = ehEmergencia(tipo) &&
         !(local?.rebaixado ?? false) &&
+        !(local?.cancelado ?? false) &&
         (alerta == null || !alerta.encerrado);
     final simulado = local?.simulado ?? false;
 
@@ -58,7 +59,7 @@ class AlertaTela extends ConsumerWidget {
             const SizedBox(height: 16),
             ..._acoesPrincipais(context, ref, local, alerta, alertaId, sirenePush),
             const TituloSecao('O que já aconteceu'),
-            if (local != null) ...[_envioLocal(local), _sms(local)],
+            if (local != null) ...[_envioLocal(local), _sms(local), if (local.cancelado) _cancelamento(local)],
             if (remoto != null && remoto.hasError && alerta == null)
               ErroCarregar(erro: remoto.error!, tentarDeNovo: () => ref.invalidate(alertaProvider(alertaId!))),
             if (alerta != null) _Andamento(alerta, mostrarEnvio: local == null),
@@ -158,7 +159,8 @@ class AlertaTela extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
       ],
-      if (local != null && (local.rebaixado || local.simulado || (alerta?.encerrado ?? false))) ...[
+      if (local != null &&
+          (local.rebaixado || local.simulado || local.cancelado || (alerta?.encerrado ?? false))) ...[
         OutlinedButton(
           onPressed: () async {
             await receptor.dispensar(local.chave);
@@ -257,8 +259,25 @@ class AlertaTela extends ConsumerWidget {
           NivelStatus.atencao,
         ),
       SituacaoSms.indisponivel => (Icons.phonelink_erase, 'Este celular não envia SMS (sem chip).', NivelStatus.atencao),
+      SituacaoSms.dispensado => (
+          Icons.sms,
+          'Cancelado antes de o SMS sair: ninguém recebeu SMS.',
+          NivelStatus.neutro,
+        ),
     };
     return PassoAndamento(icone: icone, texto: texto, nivel: nivel);
+  }
+
+  /// A pessoa segurou o botao da pulseira e a API aceitou o cancelamento.
+  static Widget _cancelamento(AlarmeLocal local) {
+    final sms = local.smsCancelamentoPara.isEmpty
+        ? ''
+        : ' SMS de cancelamento para ${juntarNomes(local.smsCancelamentoPara)}.';
+    return PassoAndamento(
+      icone: Icons.cancel,
+      texto: 'Cancelado na pulseira: falso alarme. Os responsáveis foram avisados.$sms',
+      nivel: NivelStatus.ok,
+    );
   }
 
   static void _fechar(BuildContext context) {
@@ -312,7 +331,9 @@ class _Cabecalho extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text('$quem · às ${hora(quando)}', style: estilos.titleMedium?.copyWith(color: cor)),
-              if (local != null && !local!.rebaixado && !(alerta?.encerrado ?? false))
+              if (local != null && local!.cancelado)
+                Text('Cancelado na pulseira', style: estilos.bodyLarge?.copyWith(color: cor))
+              else if (local != null && !local!.rebaixado && !(alerta?.encerrado ?? false))
                 Text('Avisando os responsáveis', style: estilos.bodyLarge?.copyWith(color: cor)),
               for (final d in detalhes) Text(d, style: estilos.bodyMedium?.copyWith(color: cor)),
             ]),
