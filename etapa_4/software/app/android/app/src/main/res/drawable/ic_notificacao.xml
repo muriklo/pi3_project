@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gerado por icone/gerar_icone.py: icone pequeno das notificacoes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineJoin="round"
+        android:pathData="M12,2 C14.55,3.45 17.45,4.18 20.36,4.55 L20.36,11.09 C20.36,16.18 16.73,19.82 12,22 C7.27,19.82 3.64,16.18 3.64,11.09 L3.64,4.55 C6.55,4.18 9.45,3.45 12,2 Z" />
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M5.45,12.55 L8.36,12.55 L9.82,9.27 L11.64,15.82 L13.45,7.45 L14.91,12.55 L18.55,12.55" />
+</vector>

@@ -70,7 +70,8 @@ class Alarme {
   Future<void> inicializar(void Function(String? payload) aoTocar) async {
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+        // Escudo com o batimento, branco e vazado (icone/gerar_icone.py).
+        android: AndroidInitializationSettings('@drawable/ic_notificacao'),
         iOS: DarwinInitializationSettings(),
       ),
       onDidReceiveNotificationResponse: (r) => aoTocar(r.payload),

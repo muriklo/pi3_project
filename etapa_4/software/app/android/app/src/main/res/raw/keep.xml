@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Os sons so sao referenciados pelo nome (canais de notificacao e push da
-     API); sem isto o encolhimento de recursos do release os removeria. -->
+<!-- Os sons e o icone das notificacoes so sao referenciados pelo nome (canais
+     de notificacao, push da API e lib/dados/alarme.dart); sem isto o
+     encolhimento de recursos do release os removeria. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@raw/sirene,@raw/aviso_*" />
+    tools:keep="@raw/sirene,@raw/aviso_*,@drawable/ic_notificacao" />
