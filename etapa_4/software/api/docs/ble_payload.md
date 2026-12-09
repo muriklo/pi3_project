@@ -38,7 +38,7 @@ advertising* do BLE 5 — o que também mantém a compatibilidade com celulares 
 |---|---|---|---|
 | 0 | 1 | `version` | Versão do protocolo. Hoje `0x01`. |
 | 1–4 | 4 | `ble_id` | Identificador único da pulseira, gravado em fábrica. |
-| 5 | 1 | `event_type` | `0x00` teste · `0x01` queda · `0x02` botão de pânico · `0x03` imobilidade · `0x04` bateria baixa · `0x05` heartbeat |
+| 5 | 1 | `event_type` | `0x00` teste · `0x01` queda · `0x02` botão de pânico · `0x03` imobilidade · `0x04` bateria baixa · `0x05` heartbeat · `0x06` cancelamento |
 | 6–7 | 2 | `seq` | Contador `uint16` monotônico, incrementado a cada evento. O heartbeat **repete** o valor atual, sem incrementar. |
 | 8 | 1 | `battery_pct` | Bateria em % (0–100). |
 | 9 | 1 | `impact_dg` | Pico de aceleração em décimos de g (satura em 25,5 g). |
@@ -80,6 +80,46 @@ alerta que a API recebeu, a pulseira emitiu um evento que nenhum celular ouviu.
 
 A versão do protocolo continua `0x01`: nenhum firmware foi gravado com a
 revisão anterior.
+
+### Cancelamento (`event_type = 0x06`)
+
+Revisão de 09/12/2026 (etapa 4). A pulseira ganhou um botão: segurar 3 s pede
+socorro (`0x02`) em repouso e, durante os 30 s de um alerta, cancela esse alerta.
+O cancelamento é um evento próprio, anunciado a cada 100 ms por 30 s, como os
+outros:
+
+| Campo | No cancelamento |
+|---|---|
+| `event_type` | `0x06` (na API, `cancel`) |
+| `seq` | O do alerta cancelado **+ 1**. O `seq` 0 cancela o 65535. |
+| `battery_pct` | Leitura atual. |
+| `impact_dg` | `0`. |
+| `signature` | HMAC normal sobre os bytes 0–9. |
+
+Exemplo: heartbeats com `seq` 1000 → queda `0x01` com `seq` 1001 → cancelamento
+`0x06` com `seq` 1002 → heartbeats com `seq` 1002.
+
+O `seq` próprio evita duas confusões: o celular não toma o cancelamento por uma
+repetição do alerta (o deduplicador só deixa passar `seq` novo), e a API o
+confere pelo anti-replay como qualquer evento.
+
+O cancelamento **nunca** vira alerta. Ele entra pelo mesmo `POST /v1/alerts`,
+sempre com o `raw_payload` assinado (os campos soltos não aceitam `cancel`:
+`422`), e a API:
+
+1. procura o alerta da pulseira com `seq` − 1;
+2. se ele está aberto ou confirmado, marca como `false_positive`, com a nota
+   "Cancelado na pulseira (seq N).", e avisa os responsáveis que receberam o
+   alerta ("ALERTA CANCELADO PELA PULSEIRA"); se um responsável já tinha
+   encerrado o alerta, o desfecho dele fica e ninguém é avisado;
+3. responde `200` com o alerta em `alert`; `duplicate: true` quando outro
+   celular já tinha repassado o mesmo cancelamento; `404` quando não há alerta
+   com `seq` − 1.
+
+O celular só silencia o aviso local e só manda o SMS de cancelamento **depois**
+que a API aceita: ele não tem a chave para conferir a assinatura, e um `0x06`
+forjado não pode calar uma queda de verdade. Sem internet, o alerta continua
+valendo até o cancelamento chegar à API.
 
 ## 3. Autenticação: por que o HMAC é obrigatório
 
@@ -129,6 +169,7 @@ eventos seguintes cairão na regra anti-replay. O heartbeat não incrementa o
 | Repouso (heartbeat) | 2000 ms | contínuo | `event_type 0x05`. Prova de presença e bateria. |
 | **Emergência** | **100 ms** | 30 s | Máxima chance de o celular ouvir na primeira varredura. |
 | Emergência (sustentada) | 500 ms | +5 min | Cobre o caso de o cuidador chegar depois. |
+| Cancelamento | 100 ms | 30 s | `event_type 0x06`, com o `seq` do alerta + 1. |
 | Pós-confirmação | volta a 2000 ms | — | Ver seção 6. |
 
 Ordem de grandeza (nRF52832, TX 0 dBm, 3 canais, ~1,5 ms por evento de anúncio,

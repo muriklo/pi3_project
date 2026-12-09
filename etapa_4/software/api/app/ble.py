@@ -24,6 +24,12 @@ PROTOCOL_VERSION = 1
 # proprio o app nao distinguiria "estou viva" de "cai" (ver docs/ble_payload.md).
 HEARTBEAT = "heartbeat"
 
+# O cancelamento tambem nao e um EventType: ele nunca vira alerta, encerra um.
+# Segurar o botao durante o alerta anuncia 0x06 com o seq seguinte ao do alerta;
+# a API marca o alerta de seq - 1 como falso alarme. Fora do enum, os campos
+# soltos (sem raw_payload assinado) nao conseguem cancelar nada: 422.
+CANCEL = "cancel"
+
 # Codigos que trafegam no ar. Nao renumere sem atualizar o firmware.
 EVENT_CODES: dict[str, int] = {
     EventType.TEST.value: 0x00,
@@ -32,6 +38,7 @@ EVENT_CODES: dict[str, int] = {
     EventType.NO_MOVEMENT.value: 0x03,
     EventType.LOW_BATTERY.value: 0x04,
     HEARTBEAT: 0x05,
+    CANCEL: 0x06,
 }
 EVENT_NAMES: dict[int, str] = {v: k for k, v in EVENT_CODES.items()}
 

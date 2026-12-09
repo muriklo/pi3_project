@@ -9,16 +9,19 @@ sao consequencia direta de o BLE ser broadcast:
    pulseira colocou no payload.
 3. REPLAY - um anuncio antigo, gravado, pode ser retransmitido. O contador `seq`
    e monotonico e nunca retrocede.
+
+O mesmo endpoint recebe o cancelamento feito na pulseira (evento `cancel`, 0x06):
+ele nao cria alerta, encerra o de seq anterior como falso alarme.
 """
 from __future__ import annotations
 
 import logging
 from datetime import timedelta
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, HTTPException, Query, Response, status
 from sqlalchemy import select
 
-from app.ble import HEARTBEAT, PayloadError, decode_payload
+from app.ble import CANCEL, HEARTBEAT, PayloadError, decode_payload
 from app.config import get_settings
 from app.deps import CurrentUser, DbSession, can_view_device, visible_device_ids
 from app.models import (
@@ -28,7 +31,7 @@ from app.models import (
     EventType,
     utcnow,
 )
-from app.notifications.dispatcher import dispatch_alert
+from app.notifications.dispatcher import dispatch_alert, dispatch_cancel
 from app.schemas import AlertIngest, AlertIngestResult, AlertOut, AlertResolve
 from app.security import build_signed_payload, verify_device_signature
 
@@ -120,6 +123,60 @@ def _check_replay(device: Device, seq: int) -> None:
     )
 
 
+async def _cancel_alert(db: DbSession, device: Device, data: dict) -> AlertIngestResult:
+    """Cancelamento feito na pulseira: o anuncio de seq N encerra o alerta de seq N - 1.
+
+    A pulseira so cancela durante os 30 s do alerta, e um cancelamento por
+    alerta. O anuncio tem seq proprio para nao ser confundido com o alerta
+    (que e repetido no ar ao mesmo tempo) e para passar pelo anti-replay.
+    """
+    seq = data["seq"]
+    target_seq = (seq - 1) & 0xFFFF
+    target = db.scalar(
+        select(Alert)
+        .where(Alert.device_id == device.id, Alert.seq == target_seq)
+        .order_by(Alert.received_at.desc())
+    )
+    sem_alvo = HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail=f"Nenhum alerta com seq {target_seq} para cancelar.",
+    )
+
+    # Outro celular ja repassou este cancelamento (o 0x06 fica 30 s no ar).
+    if seq == device.last_seq:
+        if target is None:
+            raise sem_alvo
+        return AlertIngestResult(
+            alert=AlertOut.model_validate(target), duplicate=True, notified=0
+        )
+
+    _check_replay(device, seq)
+    device.last_seq = seq
+    device.last_seen_at = utcnow()
+    if data.get("battery_pct") is not None:
+        device.battery_pct = data["battery_pct"]
+
+    if target is None:
+        db.commit()
+        raise sem_alvo
+
+    notified = 0
+    if target.status in (AlertStatus.OPEN, AlertStatus.ACKED):
+        target.status = AlertStatus.FALSE_POSITIVE
+        target.resolved_at = utcnow()
+        target.notes = f"Cancelado na pulseira (seq {seq})."
+        db.commit()
+        logger.info("Alerta %s cancelado na pulseira %s.", target.id, device.ble_id)
+        notified = await dispatch_cancel(db, target)
+    else:
+        # Um responsavel ja encerrou: o desfecho dele fica, e ninguem e avisado.
+        db.commit()
+    db.refresh(target)
+    return AlertIngestResult(
+        alert=AlertOut.model_validate(target), duplicate=False, notified=notified
+    )
+
+
 @router.post(
     "",
     response_model=AlertIngestResult,
@@ -127,7 +184,7 @@ def _check_replay(device: Device, seq: int) -> None:
     summary="Reportar um evento ouvido por BLE",
 )
 async def ingest_alert(
-    body: AlertIngest, db: DbSession, user: CurrentUser
+    body: AlertIngest, db: DbSession, user: CurrentUser, response: Response
 ) -> AlertIngestResult:
     settings = get_settings()
     data = _merge_payload(body)
@@ -149,6 +206,11 @@ async def ingest_alert(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"occurred_at fora da janela aceita ({skew:.0f}s de diferenca).",
         )
+
+    if data["event_type"] == CANCEL:
+        # 200: nada foi criado, um alerta existente mudou de estado.
+        response.status_code = status.HTTP_200_OK
+        return await _cancel_alert(db, device, data)
 
     # Deduplicacao: dois celulares ouvindo o mesmo anuncio nao geram dois alertas.
     window_start = now - timedelta(seconds=settings.dedup_window_seconds)

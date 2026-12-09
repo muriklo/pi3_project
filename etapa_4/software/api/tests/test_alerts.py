@@ -27,6 +27,8 @@ from app.ble import EVENT_CODES, decode_payload  # noqa: E402
 from app.database import Base, SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Alert, AlertDelivery, Caregiver, Telemetry  # noqa: E402
+from app.notifications import dispatcher  # noqa: E402
+from app.notifications.base import DeliveryResult, NotificationChannel  # noqa: E402
 
 BLE_ID = "a1b2c3d4"
 
@@ -73,7 +75,7 @@ def setup(client):
     )
     assert r.status_code == 201, r.text
 
-    return {"headers": headers, "device": device, "secret": secret}
+    return {"headers": headers, "device": device, "secret": secret, "user_id": user_id}
 
 
 def build_raw_payload(
@@ -433,3 +435,166 @@ def test_dono_exclui_a_pulseira_com_historico(client, setup):
     )
     assert r.status_code == 201, r.text
     assert r.json()["shared_secret"] != secret
+
+
+# --------------------------------------------------------------------------- #
+# Cancelamento pela pulseira (evento 0x06)
+# --------------------------------------------------------------------------- #
+class _PushGravado(NotificationChannel):
+    """Canal de push que so guarda as mensagens, para conferir o texto."""
+
+    name = "push"
+
+    def __init__(self) -> None:
+        self.mensagens = []
+
+    async def send(self, target, message):
+        self.mensagens.append(message)
+        return DeliveryResult(ok=True, provider_message_id="teste")
+
+
+@pytest.fixture
+def push(monkeypatch):
+    canal = _PushGravado()
+    monkeypatch.setattr(dispatcher, "_push_channel", lambda: canal)
+    return canal
+
+
+def _pulseira(client, setup, ble_id: str) -> str:
+    """Pulseira nova da Maria, com ela de responsavel: seq e historico proprios."""
+    r = client.post(
+        "/v1/devices",
+        json={"ble_id": ble_id, "name": f"Pulseira {ble_id}", "wearer_name": "Sr. Joao"},
+        headers=setup["headers"],
+    )
+    assert r.status_code == 201, r.text
+    device = r.json()
+    r = client.post(
+        f"/v1/devices/{device['id']}/caregivers",
+        json={"name": "Maria", "user_id": setup["user_id"], "priority": 1},
+        headers=setup["headers"],
+    )
+    assert r.status_code == 201, r.text
+    return device["shared_secret"]
+
+
+def _anunciar(client, setup, ble_id, secret, seq, event="fall"):
+    raw = build_raw_payload(
+        secret, seq, event=event, impact_dg=0 if event == "cancel" else 32, ble_id=ble_id
+    )
+    return client.post(
+        "/v1/alerts", json={"ble_id": ble_id, "raw_payload": raw}, headers=setup["headers"]
+    )
+
+
+def test_vetores_do_cancelamento_conferem():
+    """Os vetores do plano do cancelamento (chave 00..0f, ble_id a1b2c3d4)."""
+    chave = bytes(range(16))
+    for hexa, evento, seq in [
+        ("01a1b2c3d406ea0357003b4a17e5", "cancel", 1002),
+        ("01a1b2c3d40600005700f4f604d4", "cancel", 0),
+    ]:
+        raw = bytes.fromhex(hexa)
+        decodificado = decode_payload(raw)
+        assert (decodificado["event_type"], decodificado["seq"]) == (evento, seq)
+        assert hmac.new(chave, raw[:10], hashlib.sha256).digest()[:4] == raw[10:]
+
+
+def test_cancelamento_encerra_o_alerta_como_falso_alarme(client, setup, push):
+    secret = _pulseira(client, setup, "cafe0001")
+    alerta = _anunciar(client, setup, "cafe0001", secret, 1001).json()["alert"]
+    push.mensagens.clear()
+
+    r = _anunciar(client, setup, "cafe0001", secret, 1002, event="cancel")
+    assert r.status_code == 200, r.text
+    corpo = r.json()
+    assert corpo["duplicate"] is False
+    assert corpo["notified"] == 1
+    assert corpo["alert"]["id"] == alerta["id"]
+    assert corpo["alert"]["status"] == "false_positive"
+    assert corpo["alert"]["resolved_at"] is not None
+    assert corpo["alert"]["notes"] == "Cancelado na pulseira (seq 1002)."
+    # O historico de entregas continua sendo o do alerta.
+    assert len(corpo["alert"]["deliveries"]) == len(alerta["deliveries"])
+
+    [aviso] = push.mensagens
+    assert aviso.title == "ALERTA CANCELADO PELA PULSEIRA"
+    assert aviso.body == "Sr. Joao - falso alarme, cancelado na pulseira"
+    assert aviso.data["event_type"] == "cancel"
+    assert aviso.data["status"] == "false_positive"
+    assert aviso.data["alert_id"] == alerta["id"]
+    assert (aviso.data["ble_id"], aviso.data["seq"]) == ("cafe0001", "1001")
+
+    # Depois do cancelamento a pulseira volta a aceitar emergencia.
+    r = _anunciar(client, setup, "cafe0001", secret, 1003, event="panic")
+    assert r.status_code == 201, r.text
+    assert r.json()["alert"]["status"] == "open"
+
+
+def test_cancelamento_repetido_por_outro_celular(client, setup, push):
+    secret = _pulseira(client, setup, "cafe0002")
+    alert_id = _anunciar(client, setup, "cafe0002", secret, 10).json()["alert"]["id"]
+    assert _anunciar(client, setup, "cafe0002", secret, 11, event="cancel").status_code == 200
+    push.mensagens.clear()
+
+    r = _anunciar(client, setup, "cafe0002", secret, 11, event="cancel")
+    assert r.status_code == 200, r.text
+    assert r.json()["duplicate"] is True
+    assert r.json()["notified"] == 0
+    assert r.json()["alert"]["id"] == alert_id
+    assert push.mensagens == []
+
+
+def test_cancelamento_sem_alerta(client, setup):
+    secret = _pulseira(client, setup, "cafe0003")
+    r = _anunciar(client, setup, "cafe0003", secret, 51, event="cancel")
+    assert r.status_code == 404
+    assert r.json()["detail"] == "Nenhum alerta com seq 50 para cancelar."
+    # O cancelamento e autentico: o alerta que chegar depois dele nao vale mais.
+    assert _anunciar(client, setup, "cafe0003", secret, 50).status_code == 409
+
+
+def test_alerta_encerrado_por_responsavel_nao_muda(client, setup, push):
+    secret = _pulseira(client, setup, "cafe0004")
+    alert_id = _anunciar(client, setup, "cafe0004", secret, 20).json()["alert"]["id"]
+    r = client.post(
+        f"/v1/alerts/{alert_id}/resolve", json={"status": "resolved"}, headers=setup["headers"]
+    )
+    assert r.status_code == 200, r.text
+    push.mensagens.clear()
+
+    r = _anunciar(client, setup, "cafe0004", secret, 21, event="cancel")
+    assert r.status_code == 200, r.text
+    assert r.json()["alert"]["status"] == "resolved"
+    assert r.json()["notified"] == 0
+    assert push.mensagens == []
+
+
+def test_cancelamento_forjado_nao_cancela(client, setup):
+    """Um radio qualquer nao silencia uma queda de verdade."""
+    secret = _pulseira(client, setup, "cafe0005")
+    alert_id = _anunciar(client, setup, "cafe0005", secret, 30).json()["alert"]["id"]
+    r = _anunciar(client, setup, "cafe0005", "00" * 16, 31, event="cancel")
+    assert r.status_code == 401
+    r = client.get(f"/v1/alerts/{alert_id}", headers=setup["headers"])
+    assert r.json()["status"] == "open"
+
+
+def test_seq_0_cancela_o_65535(client, setup):
+    secret = _pulseira(client, setup, "cafe0006")
+    r = _anunciar(client, setup, "cafe0006", secret, 65535, event="panic")
+    assert r.status_code == 201, r.text
+    r = _anunciar(client, setup, "cafe0006", secret, 0, event="cancel")
+    assert r.status_code == 200, r.text
+    assert r.json()["alert"]["seq"] == 65535
+    assert r.json()["alert"]["status"] == "false_positive"
+
+
+def test_cancelamento_sem_payload_assinado_e_recusado(client, setup):
+    """Os campos soltos nao aceitam `cancel`: sem assinatura, nada e cancelado."""
+    r = client.post(
+        "/v1/alerts",
+        json={"ble_id": BLE_ID, "event_type": "cancel", "seq": 5000},
+        headers=setup["headers"],
+    )
+    assert r.status_code == 422
