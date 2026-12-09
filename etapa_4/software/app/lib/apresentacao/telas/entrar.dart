@@ -60,7 +60,8 @@ class _EntrarTelaState extends ConsumerState<EntrarTela> {
           padding: const EdgeInsets.all(24),
           children: [
             const SizedBox(height: 24),
-            Icon(Icons.health_and_safety, size: 72, color: Theme.of(context).colorScheme.primary),
+            // O mesmo desenho do icone do app (icone/gerar_icone.py).
+            Center(child: Image.asset('icone/logo_app.png', width: 96, height: 96, excludeFromSemantics: true)),
             const SizedBox(height: 8),
             Text('SysCare', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
             const SizedBox(height: 24),

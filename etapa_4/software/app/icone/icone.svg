@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 18 72 72" width="512" height="512">
+  <title>SysCare</title>
+  <rect x="18" y="18" width="72" height="72" rx="16" fill="#0E6B5C"/>
+  <path d="M54,32.4 C59.6,35.6 66,37.2 72.4,38 L72.4,52.4 C72.4,63.6 64.4,71.6 54,76.4 C43.6,71.6 35.6,63.6 35.6,52.4 L35.6,38 C42,37.2 48.4,35.6 54,32.4 Z" fill="#FFFFFF"/>
+  <path d="M39.6,55.6 L46,55.6 L49.2,48.4 L53.2,62.8 L57.2,44.4 L60.4,55.6 L68.4,55.6" fill="none" stroke="#0E6B5C" stroke-width="4"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
