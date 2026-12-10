@@ -79,6 +79,12 @@ As modificações realizadas resultaram em uma estrutura mecânica adaptada à n
   <p>Figura 7 - Estruturas manufaturadas em 3D</p>
 </div>
 
+<div align="center">
+  <img src="./img/pulseira.gif" alt="" width="80%">
+  <p>Figura 8 - Montagem da pulseira</p>
+</div>
+
+
 ### 4. Testes e correções do algoritmo de detecção de queda
 
 O algoritmo de detecção de quedas será submetido a testes para avaliar sua capacidade de identificar eventos reais e diferenciá-los de movimentos cotidianos. Serão analisadas diferentes condições de movimentação, considerando as leituras do acelerômetro e os parâmetros utilizados para caracterizar uma possível queda.

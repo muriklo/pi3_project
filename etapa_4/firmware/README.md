@@ -76,7 +76,7 @@ O advertising é iniciado uma única vez; depois disso, os dados são atualizado
 Com esse código, foi feito um teste em conjunto com o aplicativo, em 22/10/2026 (Figura 1). O celular identificou a queda transmitida por BLE, tocou o alarme e enviou o SMS ao responsável. O servidor, porém, recusou o alerta, porque o anúncio não estava assinado.
 
 <div align="center">
-  <img src="../../etapa_3/img/teste_ble_e_aplicativo.png" alt="Teste do advertising BLE com o aplicativo" width="55%">
+  <img src="../img/teste_ble_e_aplicativo.png" alt="Teste do advertising BLE com o aplicativo" width="55%">
   <p>Figura 1 - Teste do advertising BLE com o aplicativo: alarme no celular e SMS recebido pelo responsável</p>
 </div>
 
