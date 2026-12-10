@@ -8,7 +8,7 @@ A Etapa 4 corresponde à fase de testes, validação e aprimoramento do protóti
 
 Nesta etapa, foram realizados testes para avaliar o funcionamento dos principais componentes eletrônicos da Pulseira SysCare. A validação foi dividida em três aspectos principais: consumo energético, alcance de comunicação BLE e funcionamento do acelerômetro.
 
-#### 1.1.1. Modificações na placa de circuito impresso
+#### 1.1 Modificações na placa de circuito impresso
 
 Durante o desenvolvimento da nova versão do hardware, foram realizadas modificações na placa de circuito impresso, incluindo a fabricação de uma PCI de dupla face (Figura 1) e a adição de um conector dedicado à conexão das baterias (Figura 2).
 
@@ -24,18 +24,18 @@ Durante o desenvolvimento da nova versão do hardware, foram realizadas modifica
 </div>
 
 
-#### 1.1.2. Consumo energético
+#### 1.2 Consumo energético
 
 Medição da corrente consumida pelo circuito em diferentes condições de operação, incluindo repouso, comunicação BLE e processamento dos eventos do acelerômetro. O objetivo é avaliar o consumo energético do hardware e estimar a autonomia da bateria.
 
-#### 1.1.3. Alcance de comunicação BLE
+#### 1.3 Alcance de comunicação BLE
 
 Avaliação da distância máxima de comunicação entre a pulseira e o dispositivo móvel, considerando diferentes condições de utilização e possíveis obstáculos. O objetivo é verificar a estabilidade da conexão e identificar limitações no alcance da comunicação sem fio.
 
 
 <div align="center">
   <img src="./img/" alt="" width="70%">
-  <p>Figura 3 - Aquisição do consumo energético do Syscare</p>
+  <p>Figura 3 - Aquisição do consumo energético do SysCare</p>
 </div>
 
 
@@ -47,7 +47,7 @@ Inicialmente, foi realizada uma modificação na estrutura inferior da carcaça 
 
 <div align="center">
   <img src="./img/parte_inferior_freecad.png" alt="" width="70%">
-  <p>Figura 4 - Estrutura inferior do Syscare</p>
+  <p>Figura 4 - Estrutura inferior do SysCare</p>
 </div>
 
 Outra alteração significativa ocorreu na estrutura mecânica central (Figura 5), cuja espessura foi aumentada de 13 mm para 17 mm. Essa modificação foi necessária devido às características de montagem da nova PCI, fabricada por meio de usinagem CNC. Embora tenha sido priorizada a utilização de componentes SMD, as limitações do processo de fabricação e as restrições de espaçamento entre os componentes impossibilitaram a implementação integral dessa tecnologia sem comprometer o isolamento elétrico e ocasionar possíveis curtos-circuitos. Dessa forma, tornou-se necessária a utilização de componentes com encapsulamento PTH (Pin Through Hole) em parte do circuito, exigindo maior espaço interno para sua acomodação.
@@ -56,14 +56,14 @@ Além disso, houve alterações no modelo de bateria utilizado, o que também de
 
 <div align="center">
   <img src="./img/parte_central_freecad.png" alt="" width="70%">
-  <p>Figura 5 - Estrutura central do Syscare</p>
+  <p>Figura 5 - Estrutura central do SysCare</p>
 </div>
 
 Por fim, foi desenvolvida uma nova estrutura superior (tampa) para a pulseira (Figura 6), incorporando aberturas que permitem a visualização do LED de indicação e o acesso ao botão físico de acionamento. Essa alteração possibilitou integrar os elementos de interação com o usuário diretamente à carcaça, mantendo-os acessíveis durante a utilização do dispositivo.
 
 <div align="center">
   <img src="./img/parte_superior_freecad.png" alt="" width="70%">
-  <p>Figura 6 - Estrutura superior do Syscare</p>
+  <p>Figura 6 - Estrutura superior do SysCare</p>
 </div>
 
 As modificações realizadas resultaram em uma estrutura mecânica adaptada à nova configuração eletrônica, contemplando as necessidades de montagem, fixação e acesso aos elementos de interação do protótipo.
@@ -75,7 +75,7 @@ As modificações realizadas resultaram em uma estrutura mecânica adaptada à n
 
 <div align="center">
   <img src="./img/pulseira.gif" alt="" width="80%">
-  <p>Figura 7 - Montagem da pulseira</p>
+  <p>GIF 1 - Montagem da pulseira</p>
 </div>
 
 ### 3. Correção de bugs
@@ -84,7 +84,7 @@ Com a integração dos componentes de hardware e software, foram identificadas e
 
 As principais melhorias implementadas foram:
 
-- **Correção dos reinicializações inesperadas da placa:** atualização e ajustes no firmware para solucionar problemas que ocasionavam resets inesperados durante a execução do sistema.
+- **Correção das reinicializações inesperadas da placa:** atualização e ajustes no firmware para solucionar problemas que ocasionavam resets inesperados durante a execução do sistema.
 - **Reestruturação do firmware:** reorganização e melhor segmentação dos arquivos e módulos do código, visando facilitar a manutenção, a compreensão e a evolução do software.
 - **Otimização do consumo energético:** remoção da biblioteca e das chamadas de funções `printk`, utilizadas para exibição de mensagens de depuração e registros de execução (*logs*), reduzindo o processamento adicional e contribuindo para a diminuição do consumo energético do sistema.
 
@@ -98,7 +98,7 @@ Com base nos resultados obtidos, foram realizados ajustes nos critérios de dete
 
 A seguir, são apresentados os registros dos testes realizados, demonstrando a identificação de um evento de queda pelo algoritmo e sua respectiva saída de depuração (*log*).
 
-<div align="center">   <img src="./img/deteccao_queda.gif" alt="" width="80%">   <p>GIF 1 - Demonstração do funcionamento do algoritmo de detecção de queda.</p> </div>
+<div align="center">   <img src="./img/deteccao_queda.gif" alt="" width="80%">   <p>GIF 2 - Demonstração do funcionamento do algoritmo de detecção de queda.</p> </div>
 
 <div align="center">   <img src="./img/log_deteccao_queda.png" alt="" width="60%">   <p>Figura 8 - Registro em log da identificação de eventos de queda pelo sistema.</p> </div>
 
@@ -111,18 +111,18 @@ Além da detecção automática, foram implementadas e verificadas melhorias na 
 Os testes dessas funcionalidades são apresentados a seguir, incluindo a demonstração do cancelamento pelo botão físico, o acionamento do LED e os respectivos registros de execução.
 
 <div align="center">
-&#x20; <img src="./img/cancelamento_via_botao.gif" alt="" width="80%">
-&#x20; <p>GIF 2 - Demonstração do cancelamento do alerta de queda por meio do botão físico.</p>
+  <img src="./img/cancelamento_via_botao.gif" alt="" width="80%">
+  <p>GIF 3 - Demonstração do cancelamento do alerta de queda por meio do botão físico.</p>
 </div>
 
 <div align="center">
-&#x20; <img src="./img/captura_led_queda.png" alt="" width="50%">
-&#x20; <p>Figura 9 - Sinalização visual por LED após a identificação de uma queda.</p>
+  <img src="./img/captura_led_queda.png" alt="" width="50%">
+  <p>Figura 9 - Sinalização visual por LED após a identificação de uma queda.</p>
 </div>
 
 <div align="center">
-&#x20; <img src="./img/log_acionamento_do_botao.png" alt="" width="70%">
-&#x20; <p>Figura 10 - Registro em log dos eventos associados ao acionamento do botão físico.</p>
+  <img src="./img/log_acionamento_do_botao.png" alt="" width="70%">
+  <p>Figura 10 - Registro em log dos eventos associados ao acionamento do botão físico.</p>
 </div>
 
 
@@ -196,7 +196,7 @@ O cancelamento feito no botão da pulseira (Seção 4) chega ao celular como um 
 
 #### 5.4 Testes realizados
 
-- **Testes automatizados**, sem celular nem pulseira: 45 do protocolo BLE, que leem os mesmos vetores de bytes gerados pela API; 61 do aplicativo, entre eles o cancelamento de ponta a ponta com rádio, fila e API simulados e o aviso de cancelamento na tela do responsável, lido de uma resposta real da API; e 40 da API, 8 deles do cancelamento (alerta aberto, alerta já encerrado, cancelamento repetido por outro celular, cancelamento sem alerta correspondente, assinatura forjada, virada da sequência e pedido sem o anúncio assinado).
+- **Testes automatizados**, sem celular nem pulseira: 45 do protocolo BLE, que leem os mesmos vetores de bytes gerados pela API; 61 do aplicativo, entre eles o cancelamento de ponta a ponta com rádio, fila e API simulados e o aviso de cancelamento na tela do responsável, lido de uma resposta real da API; e 40 da API, 8 deles do cancelamento (vetores de bytes, alerta aberto, alerta já encerrado, cancelamento repetido por outro celular, cancelamento sem alerta correspondente, assinatura forjada, virada da sequência e pedido sem o anúncio assinado).
 - **Telas no emulador**, contra a API local, para conferir cada tela das Figuras 11 a 13 nos dois papéis.
 
 

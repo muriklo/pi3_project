@@ -5,7 +5,7 @@ O projeto consiste em conceber, desenvolver, implementar e operar um dispositivo
 
 ## Etapas do projeto 
 
-O projeto foi desenvolvido utilizando a iniciativa CDIO, um framework educacional baseado na aprendizagem ativa com foco na resolução de problemas. Mais informações estão disponíveis no site oficial da iniciativa: http://www.cdio.org/). Baseado nas etapas do CDIO, o projeto está dividido nos seguintes tópicos:
+O projeto foi desenvolvido utilizando a iniciativa CDIO, um framework educacional baseado na aprendizagem ativa com foco na resolução de problemas. Mais informações estão disponíveis no site oficial da iniciativa: http://www.cdio.org/. Baseado nas etapas do CDIO, o projeto está dividido nos seguintes tópicos:
 
 - [Etapa 1](./etapa_1/README.md) (10/09/2026): Pesquisa, planejamento e outline do projeto.
 - [Etapa 2](./etapa_2/README.md) (01/10/2026): Teste dos módulos e desenvolvimento de protótipo.
@@ -42,4 +42,21 @@ O primeiro protótipo da Pulseira SysCare, apresentado na Figura 2, reúne na ca
   <p>Figura 2 - Primeiro protótipo da Pulseira SysCare</p>
 </div>
 
+## Versão final
 
+Na [Etapa 4](./etapa_4/README.md), o sistema foi testado de ponta a ponta e corrigido. A pulseira (Figura 3) recebeu uma nova placa de circuito impresso de dupla face, com conector para as baterias, e uma carcaça impressa em 3D adaptada a ela, com o botão e o LED na tampa. Segurar o botão por 3 segundos cancela um alerta de queda ou, quando não há queda, pede ajuda; o LED indica que a queda foi detectada.
+
+<div align="center">
+  <img src="./etapa_4/img/pulseira_final.png" alt="Pulseira SysCare montada, com o botão e o LED vermelho na tampa" width="35%">
+  <p>Figura 3 - Pulseira SysCare montada, com o botão e o LED na tampa</p>
+</div>
+
+O aplicativo (Figura 4) passou a ter um papel para cada celular. O celular que fica com quem usa a pulseira escuta os anúncios BLE, envia o alerta ao servidor e o SMS aos responsáveis e avisa em voz alta que o pedido de ajuda saiu. O celular do responsável recebe o *push*, toca a sirene e mostra quem caiu, quando e onde; se a pessoa cancelar o alerta na pulseira, ele aparece como **Cancelado na pulseira**. Os instaladores do aplicativo estão em [`etapa_4/software/app/apk`](./etapa_4/software/app/apk/README.md).
+
+<div align="center">
+  <img src="./etapa_4/img/app/papel.png" alt="Escolha do papel do celular" width="23%">
+  <img src="./etapa_4/img/app/inicio_pessoa.png" alt="Início no celular da pessoa" width="23%">
+  <img src="./etapa_4/img/app/alerta.png" alt="Alerta de queda no celular do responsável" width="23%">
+  <img src="./etapa_4/img/app/alerta_cancelado.png" alt="Alerta cancelado na pulseira, no celular do responsável" width="23%">
+  <p>Figura 4 - Aplicativo: escolha do papel do celular, Início no celular da pessoa, alerta de queda no celular do responsável e alerta cancelado na pulseira</p>
+</div>

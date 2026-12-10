@@ -224,7 +224,7 @@ Para trocar de intervalo, `bt_le_adv_stop()` seguido de `bt_le_adv_start()` com 
 outro parâmetro.
 
 Uma versão completa e comentada deste esqueleto, que anuncia o heartbeat, está
-em [`firmware/teste_ble/`](../../firmware/teste_ble/) — `src/main.c`, com o
+em [`firmware/teste_ble/`](../../../../etapa_2/software/firmware/teste_ble/) — `src/main.c`, com o
 `prj.conf` das opções de Bluetooth e PSA Crypto. Compila no NCS v3.4.1 para a
 placa `xiao_ble`.
 

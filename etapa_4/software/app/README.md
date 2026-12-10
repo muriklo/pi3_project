@@ -37,7 +37,7 @@ O aplicativo é dividido em cinco camadas. A apresentação usa a aplicação; a
 
 | Camada | Responsabilidade | Componentes principais |
 |---|---|---|
-| **Apresentação** | Telas, navegação e exibição de estado | As oito telas da Seção 3; rotas com `go_router` |
+| **Apresentação** | Telas, navegação e exibição de estado | As telas da Seção 3; rotas com `go_router` |
 | **Aplicação** | Orquestra os casos de uso e mantém o estado da interface | Processar anúncio, alarme local, envio de alerta, agregação de telemetria, sessão, saúde do sistema; estado com `flutter_riverpod` |
 | **Domínio** | Regras do SysCare, independentes de plataforma | Pacote `syscare_protocol`: decodificação dos 14 bytes, classificação do anúncio, deduplicação por `seq`, entidades pulseira, alerta e responsável |
 | **Dados** | Adaptadores para o mundo externo | Cliente HTTP (`dio`), varredura BLE (`universal_ble`), fila de envio (`sqflite`), cofre de sessão (`flutter_secure_storage`), localização (`geolocator`), notificações (`flutter_local_notifications`), *push* (`firebase_messaging`) |
@@ -294,7 +294,7 @@ O protótipo desta etapa segue a divisão da Seção 2, com cada camada em uma p
 
 | Camada | Pasta | Conteúdo |
 |---|---|---|
-| Apresentação | `lib/apresentacao` | As oito telas, rotas e tema |
+| Apresentação | `lib/apresentacao` | As telas, rotas e tema |
 | Aplicação | `lib/aplicacao` | Receptor (máquina de estados da Figura 3), envio da fila, telemetria, sessão e saúde do sistema |
 | Domínio | `packages/syscare_protocol` e `lib/dominio` | Protocolo BLE em Dart puro e entidades da API |
 | Dados | `lib/dados` | Cliente HTTP, varredura BLE, fila em SQLite, cofre da sessão, localização e alarme |
