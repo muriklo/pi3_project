@@ -78,6 +78,12 @@ As modificações realizadas resultaram em uma estrutura mecânica adaptada à n
   <p>GIF 1 - Montagem da pulseira</p>
 </div>
 
+<div align="center">
+  <img src="./img/syscare_sem_tampa.png" alt="" width="80%">
+  <img src="./img/syscare_com_tampa.png" alt="" width="80%">
+  <p>Figura 8 - Montagem da pulseira</p>
+</div>
+
 ### 3. Correção de bugs
 
 Com a integração dos componentes de hardware e software, foram identificadas e corrigidas falhas que comprometiam o funcionamento e a estabilidade do sistema. Esta atividade envolveu ajustes no firmware, na comunicação BLE, na aquisição de dados do acelerômetro e na integração entre os diferentes componentes da pulseira.
@@ -100,7 +106,7 @@ A seguir, são apresentados os registros dos testes realizados, demonstrando a i
 
 <div align="center">   <img src="./img/deteccao_queda.gif" alt="" width="80%">   <p>GIF 2 - Demonstração do funcionamento do algoritmo de detecção de queda.</p> </div>
 
-<div align="center">   <img src="./img/log_deteccao_queda.png" alt="" width="60%">   <p>Figura 8 - Registro em log da identificação de eventos de queda pelo sistema.</p> </div>
+<div align="center">   <img src="./img/log_deteccao_queda.png" alt="" width="60%">   <p>Figura 9 - Registro em log da identificação de eventos de queda pelo sistema.</p> </div>
 
 Além da detecção automática, foram implementadas e verificadas melhorias na interação com o usuário por meio do botão físico e da sinalização visual por LED. As funcionalidades contemplam:
 
@@ -117,12 +123,12 @@ Os testes dessas funcionalidades são apresentados a seguir, incluindo a demonst
 
 <div align="center">
   <img src="./img/captura_led_queda.png" alt="" width="50%">
-  <p>Figura 9 - Sinalização visual por LED após a identificação de uma queda.</p>
+  <p>Figura 10 - Sinalização visual por LED após a identificação de uma queda.</p>
 </div>
 
 <div align="center">
   <img src="./img/log_acionamento_do_botao.png" alt="" width="70%">
-  <p>Figura 10 - Registro em log dos eventos associados ao acionamento do botão físico.</p>
+  <p>Figura 11 - Registro em log dos eventos associados ao acionamento do botão físico.</p>
 </div>
 
 
@@ -152,7 +158,7 @@ As capturas abaixo foram feitas em um emulador Android, com a API rodando no com
   <img src="./img/app/papel.png" alt="Escolha do papel do celular" width="23%">
   <img src="./img/app/inicio_pessoa.png" alt="Início no celular da pessoa" width="23%">
   <img src="./img/app/inicio_responsavel.png" alt="Início no celular do responsável" width="23%">
-  <p>Figura 11 - Entrada com o ícone novo, escolha do papel do celular, Início no celular da pessoa e Início no celular do responsável, com um alerta aberto</p>
+  <p>Figura 12 - Entrada com o ícone novo, escolha do papel do celular, Início no celular da pessoa e Início no celular do responsável, com um alerta aberto</p>
 </div>
 
 <div align="center">
@@ -160,7 +166,7 @@ As capturas abaixo foram feitas em um emulador Android, com a API rodando no com
   <img src="./img/app/alerta.png" alt="Alerta aberto no celular do responsável" width="23%">
   <img src="./img/app/historico.png" alt="Histórico de alertas" width="23%">
   <img src="./img/app/ajustes.png" alt="Ajustes" width="23%">
-  <p>Figura 12 - Página da pulseira, alerta aberto, histórico (com uma queda cancelada na pulseira) e Ajustes</p>
+  <p>Figura 13 - Página da pulseira, alerta aberto, histórico (com uma queda cancelada na pulseira) e Ajustes</p>
 </div>
 
 #### 5.2 Aviso falado e cancelamento pela pulseira
@@ -179,7 +185,7 @@ O cancelamento feito no botão da pulseira (Seção 4) chega ao celular como um 
   <img src="./img/app/alerta_cancelado.png" alt="Alerta cancelado na pulseira, no celular do responsável" width="23%">
   <br>
   <img src="./img/app/aviso_falado.png" alt="Notificação do aviso falado" width="48%">
-  <p>Figura 13 - Verificar este celular, queda simulada no celular da pessoa e, no celular do responsável, o alerta cancelado na pulseira; abaixo, a notificação que acompanha o aviso falado</p>
+  <p>Figura 14 - Verificar este celular, queda simulada no celular da pessoa e, no celular do responsável, o alerta cancelado na pulseira; abaixo, a notificação que acompanha o aviso falado</p>
 </div>
 
 #### 5.3 Correções
