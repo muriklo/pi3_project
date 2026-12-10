@@ -1,6 +1,9 @@
 # APKs do aplicativo
 
-Versão **1.3.0** (código 5), gerada a partir do código desta pasta (`etapa_4/software/app`), com o servidor na nuvem como padrão e o Firebase ativo para o aviso por *push*.
+Versão **1.3.1** (código 6), gerada a partir do código desta pasta (`etapa_4/software/app`), com o servidor na nuvem como padrão e o Firebase ativo para o aviso por *push*.
+
+Novidade da 1.3.1:
+- no celular do responsável, o alerta cancelado no botão da pulseira aparece como **Cancelado na pulseira** no histórico, na página da pulseira e na tela do alerta, que explica que a própria pessoa avisou que foi um falso alarme.
 
 Novidades da 1.3.0:
 - o celular de quem usa a pulseira avisa em voz alta quando o alerta é enviado;
