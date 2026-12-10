@@ -32,31 +32,25 @@ Medição da corrente consumida pelo circuito em diferentes condições de opera
 
 Avaliação da distância máxima de comunicação entre a pulseira e o dispositivo móvel, considerando diferentes condições de utilização e possíveis obstáculos. O objetivo é verificar a estabilidade da conexão e identificar limitações no alcance da comunicação sem fio.
 
-#### 1.1.4. Funcionamento do acelerômetro
-
-Validação das leituras do acelerômetro, verificando seu funcionamento e sua capacidade de identificar as condições necessárias para a detecção de quedas. Também serão avaliadas as respostas do sensor diante de diferentes movimentos e situações de movimentação da pulseira.
 
 <div align="center">
-  <img src="./img/Log SysCare com Detecção de Quedas.png" alt="" width="70%">
-  <p>Figura 3 - Dados do acelerometro e suas validações</p>
+  <img src="./img/" alt="" width="70%">
+  <p>Figura 3 - Aquisição do consumo energético do Syscare</p>
 </div>
 
-### 2. Correção de bugs
 
-Com a integração dos componentes de hardware e software, serão identificadas possíveis falhas de funcionamento. Esta atividade contempla a análise e correção de problemas encontrados no firmware, na comunicação BLE, na aquisição dos dados do acelerômetro e na integração com os demais componentes do sistema.
-
-### 3. Otimização da estrutura mecânica
+### 2. Otimização da estrutura mecânica
 
 Com as modificações realizadas no hardware e o desenvolvimento de uma nova placa de circuito impresso (PCI), tornou-se necessária a adequação da estrutura mecânica da pulseira, de modo a garantir o correto acondicionamento dos componentes eletrônicos e a compatibilidade com as novas dimensões do conjunto.
 
-Inicialmente, foi realizada uma modificação na estrutura inferior da carcaça (Figura 3), com o objetivo de melhorar o suporte e a fixação do parafuso responsável pelo fechamento do conjunto, proporcionando um encaixe mais adequado entre as partes da estrutura.
+Inicialmente, foi realizada uma modificação na estrutura inferior da carcaça (Figura 4), com o objetivo de melhorar o suporte e a fixação do parafuso responsável pelo fechamento do conjunto, proporcionando um encaixe mais adequado entre as partes da estrutura.
 
 <div align="center">
   <img src="./img/parte_inferior_freecad.png" alt="" width="70%">
   <p>Figura 4 - Estrutura inferior do Syscare</p>
 </div>
 
-Outra alteração significativa ocorreu na estrutura mecânica central (Figura 4), cuja espessura foi aumentada de 13 mm para 17 mm. Essa modificação foi necessária devido às características de montagem da nova PCI, fabricada por meio de usinagem CNC. Embora tenha sido priorizada a utilização de componentes SMD, as limitações do processo de fabricação e as restrições de espaçamento entre os componentes impossibilitaram a implementação integral dessa tecnologia sem comprometer o isolamento elétrico e ocasionar possíveis curtos-circuitos. Dessa forma, tornou-se necessária a utilização de componentes com encapsulamento PTH (Pin Through Hole) em parte do circuito, exigindo maior espaço interno para sua acomodação.
+Outra alteração significativa ocorreu na estrutura mecânica central (Figura 5), cuja espessura foi aumentada de 13 mm para 17 mm. Essa modificação foi necessária devido às características de montagem da nova PCI, fabricada por meio de usinagem CNC. Embora tenha sido priorizada a utilização de componentes SMD, as limitações do processo de fabricação e as restrições de espaçamento entre os componentes impossibilitaram a implementação integral dessa tecnologia sem comprometer o isolamento elétrico e ocasionar possíveis curtos-circuitos. Dessa forma, tornou-se necessária a utilização de componentes com encapsulamento PTH (Pin Through Hole) em parte do circuito, exigindo maior espaço interno para sua acomodação.
 
 Além disso, houve alterações no modelo de bateria utilizado, o que também demandou a ampliação do espaço interno disponível para garantir seu correto posicionamento e acomodação, sem interferir nos demais componentes.
 
@@ -65,7 +59,7 @@ Além disso, houve alterações no modelo de bateria utilizado, o que também de
   <p>Figura 5 - Estrutura central do Syscare</p>
 </div>
 
-Por fim, foi desenvolvida uma nova estrutura superior (tampa) para a pulseira (Figura 5), incorporando aberturas que permitem a visualização do LED de indicação e o acesso ao botão físico de acionamento. Essa alteração possibilitou integrar os elementos de interação com o usuário diretamente à carcaça, mantendo-os acessíveis durante a utilização do dispositivo.
+Por fim, foi desenvolvida uma nova estrutura superior (tampa) para a pulseira (Figura 6), incorporando aberturas que permitem a visualização do LED de indicação e o acesso ao botão físico de acionamento. Essa alteração possibilitou integrar os elementos de interação com o usuário diretamente à carcaça, mantendo-os acessíveis durante a utilização do dispositivo.
 
 <div align="center">
   <img src="./img/parte_superior_freecad.png" alt="" width="70%">
@@ -81,17 +75,56 @@ As modificações realizadas resultaram em uma estrutura mecânica adaptada à n
 
 <div align="center">
   <img src="./img/pulseira.gif" alt="" width="80%">
-  <p>Figura 8 - Montagem da pulseira</p>
+  <p>Figura 7 - Montagem da pulseira</p>
 </div>
+
+### 3. Correção de bugs
+
+Com a integração dos componentes de hardware e software, foram identificadas e corrigidas falhas que comprometiam o funcionamento e a estabilidade do sistema. Esta atividade envolveu ajustes no firmware, na comunicação BLE, na aquisição de dados do acelerômetro e na integração entre os diferentes componentes da pulseira.
+
+As principais melhorias implementadas foram:
+
+- **Correção dos reinicializações inesperadas da placa:** atualização e ajustes no firmware para solucionar problemas que ocasionavam resets inesperados durante a execução do sistema.
+- **Reestruturação do firmware:** reorganização e melhor segmentação dos arquivos e módulos do código, visando facilitar a manutenção, a compreensão e a evolução do software.
+- **Otimização do consumo energético:** remoção da biblioteca e das chamadas de funções `printk`, utilizadas para exibição de mensagens de depuração e registros de execução (*logs*), reduzindo o processamento adicional e contribuindo para a diminuição do consumo energético do sistema.
+
 
 
 ### 4. Testes e correções do algoritmo de detecção de queda
 
-O algoritmo de detecção de quedas será submetido a testes para avaliar sua capacidade de identificar eventos reais e diferenciá-los de movimentos cotidianos. Serão analisadas diferentes condições de movimentação, considerando as leituras do acelerômetro e os parâmetros utilizados para caracterizar uma possível queda.
+Foram realizados testes para avaliar o comportamento do algoritmo de detecção de quedas em diferentes condições de movimentação, considerando as leituras fornecidas pelo acelerômetro e os parâmetros utilizados para identificar possíveis eventos de queda.
 
-A partir dos resultados, serão realizados ajustes nos critérios de detecção, buscando reduzir falsos positivos e evitar que quedas reais deixem de ser identificadas.
+Com base nos resultados obtidos, foram realizados ajustes nos critérios de detecção, buscando aprimorar a confiabilidade do sistema, reduzir a ocorrência de falsos positivos e evitar que situações reais de queda deixem de ser identificadas.
 
-**(Descrever os cenários de teste, parâmetros utilizados, resultados obtidos e alterações realizadas no algoritmo.)**
+A seguir, são apresentados os registros dos testes realizados, demonstrando a identificação de um evento de queda pelo algoritmo e sua respectiva saída de depuração (*log*).
+
+<div align="center">   <img src="./img/deteccao_queda.gif" alt="" width="80%">   <p>GIF 1 - Demonstração do funcionamento do algoritmo de detecção de queda.</p> </div>
+
+<div align="center">   <img src="./img/log_deteccao_queda.png" alt="" width="60%">   <p>Figura 8 - Registro em log da identificação de eventos de queda pelo sistema.</p> </div>
+
+Além da detecção automática, foram implementadas e verificadas melhorias na interação com o usuário por meio do botão físico e da sinalização visual por LED. As funcionalidades contemplam:
+
+- **Cancelamento de alertas:** permite cancelar um alerta de queda por meio do acionamento contínuo do botão físico durante 3 segundos, evitando o envio desnecessário de notificações em situações de falsos positivos.
+- **Acionamento manual de emergência:** permite que o usuário solicite ajuda manualmente por meio do botão físico, mesmo quando não ocorre a identificação automática de uma queda.
+- **Sinalização visual:** utilização do LED para indicar a identificação de um evento de queda, fornecendo um retorno visual ao usuário.
+
+Os testes dessas funcionalidades são apresentados a seguir, incluindo a demonstração do cancelamento pelo botão físico, o acionamento do LED e os respectivos registros de execução.
+
+<div align="center">
+&#x20; <img src="./img/cancelamento_via_botao.gif" alt="" width="80%">
+&#x20; <p>GIF 2 - Demonstração do cancelamento do alerta de queda por meio do botão físico.</p>
+</div>
+
+<div align="center">
+&#x20; <img src="./img/captura_led_queda.png" alt="" width="50%">
+&#x20; <p>Figura 9 - Sinalização visual por LED após a identificação de uma queda.</p>
+</div>
+
+<div align="center">
+&#x20; <img src="./img/log_acionamento_do_botao.png" alt="" width="70%">
+&#x20; <p>Figura 10 - Registro em log dos eventos associados ao acionamento do botão físico.</p>
+</div>
+
 
 ### 5. Testes e correções do aplicativo
 
@@ -101,11 +134,4 @@ Também serão verificadas possíveis falhas de interface e comunicação, imple
 
 **(Adicionar capturas de tela do aplicativo, descrição dos testes realizados e correções implementadas.)**
 
-## Testes
-
-Nesta seção serão apresentados os resultados gerais dos testes de validação realizados durante a Etapa 4, reunindo as evidências de funcionamento do hardware, firmware, estrutura mecânica e aplicativo.
-
-Os resultados deverão demonstrar se os objetivos definidos para esta etapa foram alcançados, destacando os problemas identificados, as correções realizadas e as melhorias observadas após as modificações.
-
-**(Adicionar tabelas comparativas, fotografias, gráficos de medições e registros dos testes finais.)**
 
