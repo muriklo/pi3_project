@@ -1,10 +1,6 @@
 # Etapa 4
 
-**(MÍNIMO DE 600 E MÁXIMO DE 1000 PALAVRAS NO total do arquivo .md.)**
-
 A Etapa 4 corresponde à fase de testes, validação e aprimoramento do protótipo da Pulseira SysCare. O objetivo principal é avaliar o funcionamento dos componentes de hardware e software desenvolvidos nas etapas anteriores, identificando possíveis falhas e realizando as correções necessárias para melhorar a confiabilidade do produto. Nesta etapa, serão realizados testes de consumo energético, alcance da comunicação Bluetooth Low Energy (BLE) e funcionamento do acelerômetro. Também serão avaliados e corrigidos possíveis bugs identificados durante a integração dos componentes, além de melhorias na estrutura mecânica da pulseira. Por fim, serão realizados testes específicos do algoritmo de detecção de quedas e do aplicativo, buscando garantir o funcionamento adequado de todo o sistema.
-
-**(Adicionar aqui uma visão geral dos resultados obtidos ao longo da etapa.)**
 
 ## Desenvolvimento
 
@@ -40,13 +36,14 @@ Avaliação da distância máxima de comunicação entre a pulseira e o disposit
 
 Validação das leituras do acelerômetro, verificando seu funcionamento e sua capacidade de identificar as condições necessárias para a detecção de quedas. Também serão avaliadas as respostas do sensor diante de diferentes movimentos e situações de movimentação da pulseira.
 
-> 📁 **Documentação de *Hardware*:** [Hardware](./hardware/README.md)
+<div align="center">
+  <img src="./img/Log SysCare com Detecção de Quedas.png" alt="" width="70%">
+  <p>Figura 3 - Dados do acelerometro e suas validações</p>
+</div>
 
 ### 2. Correção de bugs
 
 Com a integração dos componentes de hardware e software, serão identificadas possíveis falhas de funcionamento. Esta atividade contempla a análise e correção de problemas encontrados no firmware, na comunicação BLE, na aquisição dos dados do acelerômetro e na integração com os demais componentes do sistema.
-
-**(Descrever os bugs encontrados, suas possíveis causas e as soluções implementadas.)**
 
 ### 3. Otimização da estrutura mecânica
 
@@ -56,7 +53,7 @@ Inicialmente, foi realizada uma modificação na estrutura inferior da carcaça 
 
 <div align="center">
   <img src="./img/parte_inferior_freecad.png" alt="" width="70%">
-  <p>Figura 3 - Estrutura inferior do Syscare</p>
+  <p>Figura 4 - Estrutura inferior do Syscare</p>
 </div>
 
 Outra alteração significativa ocorreu na estrutura mecânica central (Figura 4), cuja espessura foi aumentada de 13 mm para 17 mm. Essa modificação foi necessária devido às características de montagem da nova PCI, fabricada por meio de usinagem CNC. Embora tenha sido priorizada a utilização de componentes SMD, as limitações do processo de fabricação e as restrições de espaçamento entre os componentes impossibilitaram a implementação integral dessa tecnologia sem comprometer o isolamento elétrico e ocasionar possíveis curtos-circuitos. Dessa forma, tornou-se necessária a utilização de componentes com encapsulamento PTH (Pin Through Hole) em parte do circuito, exigindo maior espaço interno para sua acomodação.
@@ -65,17 +62,22 @@ Além disso, houve alterações no modelo de bateria utilizado, o que também de
 
 <div align="center">
   <img src="./img/parte_central_freecad.png" alt="" width="70%">
-  <p>Figura 4 - Estrutura central do Syscare</p>
+  <p>Figura 5 - Estrutura central do Syscare</p>
 </div>
 
 Por fim, foi desenvolvida uma nova estrutura superior (tampa) para a pulseira (Figura 5), incorporando aberturas que permitem a visualização do LED de indicação e o acesso ao botão físico de acionamento. Essa alteração possibilitou integrar os elementos de interação com o usuário diretamente à carcaça, mantendo-os acessíveis durante a utilização do dispositivo.
 
 <div align="center">
   <img src="./img/parte_superior_freecad.png" alt="" width="70%">
-  <p>Figura 5 - Estrutura superior do Syscare</p>
+  <p>Figura 6 - Estrutura superior do Syscare</p>
 </div>
 
 As modificações realizadas resultaram em uma estrutura mecânica adaptada à nova configuração eletrônica, contemplando as necessidades de montagem, fixação e acesso aos elementos de interação do protótipo.
+
+<div align="center">
+  <img src="./img/peças3d.png" alt="" width="50%">
+  <p>Figura 7 - Estruturas manufaturadas em 3D</p>
+</div>
 
 ### 4. Testes e correções do algoritmo de detecção de queda
 
