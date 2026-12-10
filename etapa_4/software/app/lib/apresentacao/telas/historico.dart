@@ -37,7 +37,7 @@ class HistoricoTela extends ConsumerWidget {
                       leading: Icon(iconeDoEvento(a.tipo), size: 32),
                       title: Text(rotulosEvento[a.tipo] ?? a.tipo),
                       subtitle: Text('${nomes[a.deviceId] ?? 'Pulseira'} · ${dataHora(a.ocorridoEm)}'),
-                      trailing: SeloStatus(a.status),
+                      trailing: SeloStatus.doAlerta(a),
                       onTap: () => context.push('/alerta/${a.id}'),
                     );
                   },

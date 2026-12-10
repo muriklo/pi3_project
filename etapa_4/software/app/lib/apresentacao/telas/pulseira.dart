@@ -363,7 +363,7 @@ class _UltimosAlertas extends ConsumerWidget {
                         leading: Icon(iconeDoEvento(a.tipo)),
                         title: Text(rotulosEvento[a.tipo] ?? a.tipo),
                         subtitle: Text(dataHora(a.ocorridoEm)),
-                        trailing: SeloStatus(a.status),
+                        trailing: SeloStatus.doAlerta(a),
                         onTap: () => context.push('/alerta/${a.id}'),
                       ),
                     ],

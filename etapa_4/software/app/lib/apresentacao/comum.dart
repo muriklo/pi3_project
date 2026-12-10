@@ -79,23 +79,32 @@ String juntarNomes(List<String> nomes) => switch (nomes.length) {
 
 /// Situacao do alerta com cor, icone e texto: nunca so a cor (Secao 3).
 class SeloStatus extends StatelessWidget {
-  const SeloStatus(this.status, {super.key});
+  const SeloStatus(this.status, {this.canceladoNaPulseira = false, super.key});
+
+  /// Situacao do alerta.
+  SeloStatus.doAlerta(Alerta alerta, {Key? key})
+      : this(alerta.status, canceladoNaPulseira: alerta.canceladoNaPulseira, key: key);
 
   final String status;
+
+  /// Falso alarme avisado pela propria pessoa, no botao da pulseira.
+  final bool canceladoNaPulseira;
 
   @override
   Widget build(BuildContext context) {
     final cores = Theme.of(context).colorScheme;
     final (icone, cor) = switch (status) {
+      _ when canceladoNaPulseira => (Icons.cancel, cores.outline),
       'open' => (Icons.error, cores.error),
       'acked' => (Icons.directions_run, cores.tertiary),
       'resolved' => (Icons.check_circle, cores.primary),
       _ => (Icons.do_not_disturb_on, cores.outline),
     };
+    final texto = canceladoNaPulseira ? 'Cancelado na pulseira' : (rotulosStatus[status] ?? status);
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(icone, color: cor, size: 20),
       const SizedBox(width: 4),
-      Text(rotulosStatus[status] ?? status, style: TextStyle(color: cor, fontWeight: FontWeight.w600)),
+      Text(texto, style: TextStyle(color: cor, fontWeight: FontWeight.w600)),
     ]);
   }
 }

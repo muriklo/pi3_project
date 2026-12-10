@@ -35,6 +35,16 @@ class AlertaTela extends ConsumerWidget {
     // queda se perdeu com o processo, mas o envio continua na fila.
     if (chave != null && local == null) return _AlarmeOrfao(chave: chave!);
 
+    // Aberto pelo historico ou pelo push: so ha o que vem do servidor.
+    if (alerta == null && local == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Alerta')),
+        body: remoto != null && remoto.hasError
+            ? ErroCarregar(erro: remoto.error!, tentarDeNovo: () => ref.invalidate(alertaProvider(alertaId!)))
+            : const Carregando(),
+      );
+    }
+
     final tipo = alerta?.tipo ?? local!.anuncio.evento.nomeApi;
     final emergenciaAtiva = ehEmergencia(tipo) &&
         !(local?.rebaixado ?? false) &&
@@ -62,7 +72,8 @@ class AlertaTela extends ConsumerWidget {
             if (local != null) ...[_envioLocal(local), _sms(local), if (local.cancelado) _cancelamento(local)],
             if (remoto != null && remoto.hasError && alerta == null)
               ErroCarregar(erro: remoto.error!, tentarDeNovo: () => ref.invalidate(alertaProvider(alertaId!))),
-            if (alerta != null) _Andamento(alerta, mostrarEnvio: local == null),
+            if (alerta != null)
+              _Andamento(alerta, mostrarEnvio: local == null, cancelamentoJaMostrado: local?.cancelado ?? false),
             if (alerta == null && remoto != null && remoto.isLoading) const Carregando(),
             const SizedBox(height: 16),
             ..._acoesFinais(context, ref, local, alerta, alertaId),
@@ -331,7 +342,7 @@ class _Cabecalho extends ConsumerWidget {
               ),
               const SizedBox(height: 4),
               Text('$quem · às ${hora(quando)}', style: estilos.titleMedium?.copyWith(color: cor)),
-              if (local != null && local!.cancelado)
+              if ((local?.cancelado ?? false) || (alerta?.canceladoNaPulseira ?? false))
                 Text('Cancelado na pulseira', style: estilos.bodyLarge?.copyWith(color: cor))
               else if (local != null && !local!.rebaixado && !(alerta?.encerrado ?? false))
                 Text('Avisando os responsáveis', style: estilos.bodyLarge?.copyWith(color: cor)),
@@ -346,13 +357,16 @@ class _Cabecalho extends ConsumerWidget {
 
 /// O que o servidor sabe: quem foi avisado, quem esta indo, como terminou.
 class _Andamento extends ConsumerWidget {
-  const _Andamento(this.alerta, {required this.mostrarEnvio});
+  const _Andamento(this.alerta, {required this.mostrarEnvio, required this.cancelamentoJaMostrado});
 
   final Alerta alerta;
 
   /// No celular do responsavel, diz de onde o alerta veio. No da pessoa, o
   /// envio ja aparece nos passos locais.
   final bool mostrarEnvio;
+
+  /// O celular da pessoa ja mostra o cancelamento que ele mesmo repassou.
+  final bool cancelamentoJaMostrado;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -384,7 +398,15 @@ class _Andamento extends ConsumerWidget {
                 texto: 'Esperando alguém responder "Estou indo".',
                 nivel: NivelStatus.neutro,
               ),
-      if (alerta.encerrado)
+      if (alerta.canceladoNaPulseira) ...[
+        if (!cancelamentoJaMostrado)
+          PassoAndamento(
+            icone: Icons.cancel,
+            texto: 'Cancelado na pulseira${alerta.encerradoEm == null ? '' : ' (${hora(alerta.encerradoEm!)})'}: '
+                'a própria pessoa segurou o botão e avisou que foi um falso alarme.',
+            nivel: NivelStatus.ok,
+          ),
+      ] else if (alerta.encerrado)
         PassoAndamento(
           icone: Icons.task_alt,
           texto: alerta.status == 'false_positive' ? 'Encerrado como falso alarme.' : 'Encerrado: a pessoa foi atendida.',

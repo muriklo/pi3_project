@@ -170,6 +170,7 @@ class Alerta {
     this.gateway,
     this.confirmadoPor,
     this.confirmadoEm,
+    this.encerradoEm,
     this.notas,
     this.entregas = const [],
   });
@@ -188,6 +189,7 @@ class Alerta {
         status: j['status'] as String,
         confirmadoPor: j['acked_by_user_id'] as String?,
         confirmadoEm: _dataOuNula(j['acked_at']),
+        encerradoEm: _dataOuNula(j['resolved_at']),
         notas: j['notes'] as String?,
         rodada: j['escalation_round'] as int,
         entregas: [
@@ -213,13 +215,22 @@ class Alerta {
   final String status;
   final String? confirmadoPor;
   final DateTime? confirmadoEm;
+  final DateTime? encerradoEm;
   final String? notas;
   final int rodada;
   final List<Entrega> entregas;
 
   bool get aberto => status == 'open';
   bool get encerrado => status == 'resolved' || status == 'false_positive';
+
+  /// A pessoa segurou o botao da pulseira (evento 0x06): a API encerra o
+  /// alerta como falso alarme e grava a nota "Cancelado na pulseira (seq N).".
+  bool get canceladoNaPulseira =>
+      status == 'false_positive' && (notas?.startsWith(notaCanceladoNaPulseira) ?? false);
 }
+
+/// Inicio da nota que a API grava no alerta cancelado pela pulseira.
+const notaCanceladoNaPulseira = 'Cancelado na pulseira';
 
 /// Resposta do POST /v1/alerts.
 class ResultadoEnvio {

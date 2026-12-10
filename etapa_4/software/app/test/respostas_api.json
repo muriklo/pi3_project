@@ -157,5 +157,36 @@
     "corpo": {
       "detail": "Assinatura da pulseira invalida."
     }
+  },
+  "alerta_cancelado_na_pulseira": {
+    "id": "a925f68244284297a7e53d9dd23ffbaf",
+    "device_id": "74d1a058787946bd88f822c944b166cf",
+    "event_type": "fall",
+    "seq": 1001,
+    "occurred_at": "2026-12-10T15:36:01.299238",
+    "received_at": "2026-12-10T15:36:01.299238",
+    "impact_g": 3.2,
+    "battery_pct": 87,
+    "rssi": null,
+    "latitude": null,
+    "longitude": null,
+    "location_accuracy_m": null,
+    "gateway_label": "Celular do Sr. Joao",
+    "status": "false_positive",
+    "acked_by_user_id": null,
+    "acked_at": null,
+    "resolved_at": "2026-12-10T15:36:01.314795",
+    "notes": "Cancelado na pulseira (seq 1002).",
+    "escalation_round": 0,
+    "deliveries": [
+      {
+        "channel": "none",
+        "target": "(nenhum)",
+        "status": "failed",
+        "error": "Nenhum cuidador ativo com token de push ou telefone alcancavel.",
+        "attempt": 1,
+        "created_at": "2026-12-10T15:36:01.306856"
+      }
+    ]
   }
 }
