@@ -128,10 +128,75 @@ Os testes dessas funcionalidades são apresentados a seguir, incluindo a demonst
 
 ### 5. Testes e correções do aplicativo
 
-Serão realizados testes de funcionamento do aplicativo responsável pela comunicação com a pulseira e pelo recebimento dos eventos identificados pelo firmware. Serão avaliados o estabelecimento da comunicação BLE, o recebimento e a interpretação dos dados transmitidos, a identificação dos eventos e o encaminhamento das notificações.
+Os testes do aplicativo com a pulseira e com celulares reais mostraram problemas de uso e de funcionamento, que foram corrigidos nesta etapa. As mudanças estão na versão **1.3.1** do aplicativo, cujos instaladores ficam em [`software/app/apk`](./software/app/apk/README.md), e na API publicada na nuvem.
 
-Também serão verificadas possíveis falhas de interface e comunicação, implementando as correções necessárias para melhorar a estabilidade e a experiência de utilização.
+#### 5.1 Interface nova
 
-**(Adicionar capturas de tela do aplicativo, descrição dos testes realizados e correções implementadas.)**
+A principal mudança foi separar os dois papéis do celular. Antes, o mesmo celular podia escutar a pulseira e receber os alertas, e o celular de quem caiu tocava a mesma sirene feita para chamar o responsável. Agora, logo depois de entrar, o usuário escolhe como aquele celular vai ser usado:
+
+- **Fica com quem usa a pulseira**: escuta a pulseira por Bluetooth, envia o alerta à API e o SMS aos responsáveis e avisa em voz alta que o alerta foi enviado. Não recebe alertas.
+- **É de um responsável**: recebe os alertas por *push* e toca a sirene, mesmo de longe. Não escuta a pulseira.
+
+O papel aparece no topo de cada tela e pode ser trocado em Ajustes. Além disso:
+
+- a navegação passou a ser uma barra inferior com **Início**, **Histórico** e **Ajustes**;
+- a página da pulseira reúne, sem abas, a bateria, o último sinal, quem é avisado e os últimos alertas;
+- a tela do alerta mostra primeiro os botões **Estou indo** e **Ver no mapa**, e depois o que já aconteceu;
+- a antiga tela "Saúde do sistema" virou **Verificar este celular**, com só os itens do papel escolhido;
+- o aplicativo ganhou um ícone próprio, um escudo com a linha de batimento, usado no inicializador, na barra de notificações e na tela de entrada.
+
+As capturas abaixo foram feitas em um emulador Android, com a API rodando no computador e dados de exemplo (nomes e telefones fictícios). Por isso o servidor aparece como `http://10.0.2.2:8000`, o endereço do computador visto de dentro do emulador.
+
+<div align="center">
+  <img src="./img/app/entrar.png" alt="Tela de entrada" width="23%">
+  <img src="./img/app/papel.png" alt="Escolha do papel do celular" width="23%">
+  <img src="./img/app/inicio_pessoa.png" alt="Início no celular da pessoa" width="23%">
+  <img src="./img/app/inicio_responsavel.png" alt="Início no celular do responsável" width="23%">
+  <p>Figura 11 - Entrada com o ícone novo, escolha do papel do celular, Início no celular da pessoa e Início no celular do responsável, com um alerta aberto</p>
+</div>
+
+<div align="center">
+  <img src="./img/app/pulseira.png" alt="Página da pulseira" width="23%">
+  <img src="./img/app/alerta.png" alt="Alerta aberto no celular do responsável" width="23%">
+  <img src="./img/app/historico.png" alt="Histórico de alertas" width="23%">
+  <img src="./img/app/ajustes.png" alt="Ajustes" width="23%">
+  <p>Figura 12 - Página da pulseira, alerta aberto, histórico (com uma queda cancelada na pulseira) e Ajustes</p>
+</div>
+
+#### 5.2 Aviso falado e cancelamento pela pulseira
+
+Com os papéis separados, o celular da pessoa passou a enviar o alerta em silêncio, e nos testes a pessoa não tinha como saber se o pedido de ajuda tinha saído. Agora ele toca dois tons curtos e uma voz, por exemplo: *"Queda detectada. Enviando alerta aos seus contatos de emergência. Para cancelar, segure o botão da pulseira por três segundos."* O botão de emergência e a falta de movimento têm frases próprias. O aviso toca uma única vez; a sirene insistente continua só no celular do responsável. Os áudios são gerados pelo script `software/app/sons/gerar_sons.py`.
+
+O cancelamento feito no botão da pulseira (Seção 4) chega ao celular como um evento próprio, `0x06`, e percorre o sistema assim:
+
+1. O celular da pessoa repassa o cancelamento à API, que confere a assinatura da pulseira e encerra o alerta como **falso alarme**.
+2. Só depois que a API aceita, o celular cala o aviso e manda aos responsáveis o SMS "ALERTA CANCELADO NA PULSEIRA". Se o SMS da queda ainda não tinha saído, ele nem é enviado. O celular não tem a chave da pulseira, e esperar a API impede que um `0x06` forjado cale uma queda de verdade; sem internet, o alerta continua valendo.
+3. Os responsáveis recebem o *push* "ALERTA CANCELADO PELA PULSEIRA", que para a sirene deles. No aplicativo, o alerta passa a aparecer como **Cancelado na pulseira**, no histórico, na página da pulseira e na tela do alerta, que explica que a própria pessoa segurou o botão e avisou que foi um falso alarme (Figura 13). Assim o responsável distingue esse caso de um falso alarme encerrado por outro responsável.
+
+<div align="center">
+  <img src="./img/app/verificar.png" alt="Verificar este celular" width="23%">
+  <img src="./img/app/queda_pessoa.png" alt="Queda simulada no celular da pessoa" width="23%">
+  <img src="./img/app/alerta_cancelado.png" alt="Alerta cancelado na pulseira, no celular do responsável" width="23%">
+  <br>
+  <img src="./img/app/aviso_falado.png" alt="Notificação do aviso falado" width="48%">
+  <p>Figura 13 - Verificar este celular, queda simulada no celular da pessoa e, no celular do responsável, o alerta cancelado na pulseira; abaixo, a notificação que acompanha o aviso falado</p>
+</div>
+
+#### 5.3 Correções
+
+| Problema encontrado | Efeito | Correção |
+|---|---|---|
+| A sessão do aplicativo expirava em 7 dias | O celular da pessoa, que fica parado perto dela, deixava de repassar os alertas depois de uma semana | A sessão não expira mais, inclusive a dos celulares que já tinham entrado; ela termina só quando o usuário sai da conta |
+| Não havia como excluir uma pulseira, e o identificador BLE só pode ser cadastrado uma vez | Uma pulseira regravada ou passada para outra conta não podia ser cadastrada de novo | **Excluir pulseira**, na edição da pulseira, só para o dono; apaga o histórico e libera o identificador para um novo cadastro |
+| Depois de excluir a pulseira, o celular guardava o último número de sequência dela | Recadastrada, com a contagem reiniciada, a pulseira teria as quedas ignoradas como repetições | O celular esquece a sequência e os telefones da pulseira excluída |
+| A atualização dos contatos regravava a pulseira que acabara de ser excluída | A pulseira excluída voltava a aparecer no celular | A atualização passa a seguir a lista de pulseiras mais recente |
+| O celular de quem caiu tocava a sirene do responsável, e depois ficou em silêncio | A pessoa não sabia se o pedido de ajuda tinha saído | Papéis separados e aviso falado (Seções 5.1 e 5.2) |
+| O alerta cancelado na pulseira aparecia para o responsável só como "Falso alarme", igual a um encerrado por outro responsável | O responsável não sabia que a própria pessoa tinha avisado que estava bem | O histórico, a página da pulseira e a tela do alerta mostram **Cancelado na pulseira**, a partir da nota que a API grava no cancelamento |
+| O APK tinha só a versão de 64 bits | Não instalava no Samsung A01 Core usado nos testes, de 32 bits | Dois instaladores: `SysCare.apk` (64 bits) e `SysCare-celular-antigo.apk` (32 bits) |
+
+#### 5.4 Testes realizados
+
+- **Testes automatizados**, sem celular nem pulseira: 45 do protocolo BLE, que leem os mesmos vetores de bytes gerados pela API; 61 do aplicativo, entre eles o cancelamento de ponta a ponta com rádio, fila e API simulados e o aviso de cancelamento na tela do responsável, lido de uma resposta real da API; e 40 da API, 8 deles do cancelamento (alerta aberto, alerta já encerrado, cancelamento repetido por outro celular, cancelamento sem alerta correspondente, assinatura forjada, virada da sequência e pedido sem o anúncio assinado).
+- **Telas no emulador**, contra a API local, para conferir cada tela das Figuras 11 a 13 nos dois papéis.
 
 

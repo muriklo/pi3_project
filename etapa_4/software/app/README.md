@@ -47,6 +47,8 @@ O isolamento do domínio tem uma consequência prática: o pacote `syscare_proto
 
 ## 3. Interface (UI)
 
+> **Etapa 4:** a interface foi redesenhada. O papel do celular passou a ser escolhido pelo usuário, a navegação ganhou uma barra inferior (Início, Histórico, Ajustes), a tela Conta virou Ajustes e a tela Saúde do sistema virou Verificar este celular. As capturas das telas novas estão na [Seção 5 do README da Etapa 4](../../README.md#5-testes-e-correções-do-aplicativo); o mapa e a tabela abaixo descrevem a versão da Etapa 2.
+
 <div align="center">
   <img src="../../../etapa_2/img/app_telas.svg" alt="Mapa de telas" width="90%">
   <p>Figura 2 - Mapa de telas e navegação</p>
@@ -157,7 +159,7 @@ O iPhone continua atendendo integralmente o papel de responsável.
 
 O receptor dispara a sirene **antes** de a API verificar a assinatura HMAC, porque a Etapa 1 definiu que o alarme local não depende da rede. A consequência é que um anúncio forjado por alguém ao alcance do rádio toca a sirene. Em um sistema de emergência, deixar de alarmar uma queda real é mais grave que um alarme indevido, então o alarme é mantido. Porém, quando a API responde que a assinatura é inválida ou que o `seq` é antigo, o aplicativo **rebaixa o alarme**: interrompe a sirene e informa que o anúncio foi rejeitado. Sem conexão, o alarme segue ativo. A verificação no próprio celular, que exigiria guardar a chave no aparelho do dono, fica avaliada para a Etapa 3.
 
-O cancelamento feito na pulseira (`0x06`, Etapa 4) segue a regra inversa. Um `0x06` forjado calaria uma queda de verdade e mandaria aos responsáveis um SMS dizendo que foi falso alarme, e o celular não tem a chave para conferir a assinatura. Por isso o celular só silencia o aviso e só manda o SMS de cancelamento **depois** que a API aceita o cancelamento. Sem conexão, o cancelamento espera na fila e o alerta continua valendo. Os responsáveis recebem o *push* "ALERTA CANCELADO PELA PULSEIRA", que cala a sirene deles.
+O cancelamento feito na pulseira (`0x06`, Etapa 4) segue a regra inversa. Um `0x06` forjado calaria uma queda de verdade e mandaria aos responsáveis um SMS dizendo que foi falso alarme, e o celular não tem a chave para conferir a assinatura. Por isso o celular só silencia o aviso e só manda o SMS de cancelamento **depois** que a API aceita o cancelamento. Sem conexão, o cancelamento espera na fila e o alerta continua valendo. Os responsáveis recebem o *push* "ALERTA CANCELADO PELA PULSEIRA", que cala a sirene deles. A API grava no alerta a nota "Cancelado na pulseira (seq N).", e o aplicativo a usa para mostrar **Cancelado na pulseira** no histórico, na página da pulseira e na tela do alerta, em vez de só "Falso alarme".
 
 ## 5. Comunicação com a API
 
