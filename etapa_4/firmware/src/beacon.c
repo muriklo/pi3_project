@@ -37,7 +37,7 @@ LOG_MODULE_REGISTER(beacon, LOG_LEVEL_INF);
  * ========================================================= */
 
 /*
- * Intervalos de advertising do protocolo (ble_payload.md, secao 5).
+ * Intervalos de advertising do protocolo (ble_payload.md).
  *
  * O radio e o maior consumidor da pulseira: anunciar a cada 100 ms o
  * tempo todo gasta cerca de 20 vezes mais que a cada 2 s. Por isso o
@@ -47,6 +47,10 @@ LOG_MODULE_REGISTER(beacon, LOG_LEVEL_INF);
  * temporario, e o ponteiro para ele nao vale fora do bloco onde surgiu.
  *
  * 1 tick = 0,625 ms
+ * 
+ *  Os 2 valores presentes dentro do adv_idle, são para determinar o minimo e o máximo de tempos entre eventos.
+ *  interval_min	2000 ms	Intervalo mínimo entre eventos de advertising
+ *  interval_max	2050 ms	Intervalo máximo entre eventos de advertising
  */
 static const struct bt_le_adv_param adv_idle = BT_LE_ADV_PARAM_INIT(
     BT_LE_ADV_OPT_USE_IDENTITY,
@@ -54,6 +58,7 @@ static const struct bt_le_adv_param adv_idle = BT_LE_ADV_PARAM_INIT(
     BT_GAP_MS_TO_ADV_INTERVAL(2050), /* = 3280 ticks = 0x0CD0 */
     NULL);
 
+ // da mesma forma esta estrutura muda os tempos limites de alerta. 
 static const struct bt_le_adv_param adv_alert = BT_LE_ADV_PARAM_INIT(
     BT_LE_ADV_OPT_USE_IDENTITY,
     BT_GAP_MS_TO_ADV_INTERVAL(100), /* = 160 ticks = 0x00A0 */
