@@ -92,16 +92,16 @@ Com a integração dos componentes de hardware e software, foram identificadas e
 As principais melhorias implementadas foram:
 
 - **Correção das reinicializações inesperadas da placa:** atualização e ajustes no firmware para solucionar problemas que ocasionavam resets inesperados durante a execução do sistema.
-- **Reestruturação do firmware:** reorganização e melhor segmentação dos arquivos e módulos do código, visando facilitar a manutenção, a compreensão e a evolução do software.
-- **Otimização do consumo energético:** remoção da biblioteca e das chamadas de funções `printk`, utilizadas para exibição de mensagens de depuração e registros de execução (*logs*), reduzindo o processamento adicional e contribuindo para a diminuição do consumo energético do sistema.
+- **Reestruturação do firmware:** a aplicação, antes concentrada em um único arquivo, foi dividida em módulos para o anúncio BLE, o controle do alerta, o botão e o LED, facilitando a manutenção, a compreensão e a evolução do código.
+- **Otimização do consumo energético:** a pulseira passou a anunciar a cada 2 s em repouso, e a cada 100 ms apenas durante um alerta ou cancelamento; antes, anunciava a cada 100 ms o tempo todo. A memória flash externa, que não é usada, fica em modo de baixo consumo. As chamadas de `printk` foram substituídas pelo sistema de *log* do Zephyr, que é desligado, junto com a USB, na versão de baixo consumo do firmware.
 
-
+> 📁 **Documentação do *Firmware*:** módulos, máquina de estados, consumo e limitações atuais em [Firmware](./firmware/README.md)
 
 ### 4. Testes e correções do algoritmo de detecção de queda
 
 Foram realizados testes para avaliar o comportamento do algoritmo de detecção de quedas em diferentes condições de movimentação, considerando as leituras fornecidas pelo acelerômetro e os parâmetros utilizados para identificar possíveis eventos de queda.
 
-Com base nos resultados obtidos, foram realizados ajustes nos critérios de detecção, buscando aprimorar a confiabilidade do sistema, reduzir a ocorrência de falsos positivos e evitar que situações reais de queda deixem de ser identificadas.
+Os limiares de detecção validados na Etapa 3 foram mantidos, e a correção foi feita no tratamento do evento. Nos testes anteriores, os quiques da pulseira no chão geravam mais de um alerta para a mesma queda; agora, novas quedas são ignoradas durante os 30 segundos em que o alerta está no ar.
 
 A seguir, são apresentados os registros dos testes realizados, demonstrando a identificação de um evento de queda pelo algoritmo e sua respectiva saída de depuração (*log*).
 
@@ -111,15 +111,15 @@ A seguir, são apresentados os registros dos testes realizados, demonstrando a i
 
 Além da detecção automática, foram implementadas e verificadas melhorias na interação com o usuário por meio do botão físico e da sinalização visual por LED. As funcionalidades contemplam:
 
-- **Cancelamento de alertas:** permite cancelar um alerta de queda por meio do acionamento contínuo do botão físico durante 3 segundos, evitando o envio desnecessário de notificações em situações de falsos positivos.
-- **Acionamento manual de emergência:** permite que o usuário solicite ajuda manualmente por meio do botão físico, mesmo quando não ocorre a identificação automática de uma queda.
-- **Sinalização visual:** utilização do LED para indicar a identificação de um evento de queda, fornecendo um retorno visual ao usuário.
+- **Cancelamento de alertas:** durante os 30 segundos do alerta, segurar o botão físico por 3 segundos o cancela. O alerta é enviado assim que a queda é detectada; o cancelamento avisa os responsáveis de que foi um falso alarme (Seção 5.2).
+- **Acionamento manual de emergência:** fora de um alerta, o mesmo gesto solicita ajuda manualmente, mesmo quando não ocorre a identificação automática de uma queda.
+- **Sinalização visual:** o LED pisca enquanto o alerta está no ar e fica aceso enquanto o botão é segurado, fornecendo um retorno visual ao usuário.
 
-Os testes dessas funcionalidades são apresentados a seguir, incluindo a demonstração do cancelamento pelo botão físico, o acionamento do LED e os respectivos registros de execução.
+A seguir, são apresentados os testes do botão e do LED: o gesto de segurar o botão por 3 segundos, o LED após uma queda e o registro de execução. Eles foram gravados antes da integração do gesto ao cancelamento e ao pedido de ajuda, que por isso não aparecem no *log*.
 
 <div align="center">
   <img src="./img/cancelamento_via_botao.gif" alt="" width="80%">
-  <p>GIF 3 - Demonstração do cancelamento do alerta de queda por meio do botão físico.</p>
+  <p>GIF 3 - Demonstração do gesto de segurar o botão físico por 3 segundos.</p>
 </div>
 
 <div align="center">
