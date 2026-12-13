@@ -56,3 +56,7 @@ dkms.conf
 
 # Windows
 desktop.ini
+
+# Configuracao local do VS Code na raiz (C/C++ Runner); as pastas
+# .vscode dos projetos de firmware continuam versionadas
+/.vscode/

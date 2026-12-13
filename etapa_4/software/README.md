@@ -18,6 +18,10 @@ Na Etapa 4, o *software* da Pulseira SysCare foi ajustado a partir dos testes co
 
 O cancelamento segue a mesma regra de segurança do resto do sistema: quem confere a assinatura da pulseira é a API, e não o celular. Por isso o celular só age depois da resposta da API, e, sem internet, o alerta continua valendo. O formato do evento está na seção Cancelamento do [protocolo BLE](./api/docs/ble_payload.md).
 
+## Servidor local
+
+O tutorial [Servidor local](./servidor_local/README.md) mostra como rodar a API no próprio computador e testar o sistema com ela, com a pulseira ou sem ela.
+
 ## Testes
 
 | Conjunto | Testes | O que cobre |

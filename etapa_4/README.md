@@ -19,8 +19,9 @@ Durante o desenvolvimento da nova versão do hardware, foram realizadas modifica
 </div>
 
 <div align="center">
-  <img src="./img/conector_bateria_pci.png" alt="" width="47%">
-  <p>Figura 2 - Adição do conector para conexão das baterias.</p>
+  <img src="./img/conector_bateria_pci.png" alt="Conector das baterias na placa" height="420">
+  <img src="./img/baterias_novas.png" alt="Baterias novas, já com o conector" height="420">
+  <p>Figura 2 - Adição do conector para conexão das baterias: na placa (à esquerda) e nas baterias novas (à direita).</p>
 </div>
 
 
@@ -52,7 +53,7 @@ Inicialmente, foi realizada uma modificação na estrutura inferior da carcaça 
 
 Outra alteração significativa ocorreu na estrutura mecânica central (Figura 5), cuja espessura foi aumentada de 13 mm para 17 mm. Essa modificação foi necessária devido às características de montagem da nova PCI, fabricada por meio de usinagem CNC. Embora tenha sido priorizada a utilização de componentes SMD, as limitações do processo de fabricação e as restrições de espaçamento entre os componentes impossibilitaram a implementação integral dessa tecnologia sem comprometer o isolamento elétrico e ocasionar possíveis curtos-circuitos. Dessa forma, tornou-se necessária a utilização de componentes com encapsulamento PTH (Pin Through Hole) em parte do circuito, exigindo maior espaço interno para sua acomodação.
 
-Além disso, houve alterações no modelo de bateria utilizado, o que também demandou a ampliação do espaço interno disponível para garantir seu correto posicionamento e acomodação, sem interferir nos demais componentes.
+Além disso, houve alterações no modelo de bateria utilizado (Figura 2, à direita), o que também demandou a ampliação do espaço interno disponível para garantir seu correto posicionamento e acomodação, sem interferir nos demais componentes.
 
 <div align="center">
   <img src="./img/parte_central_freecad.png" alt="" width="70%">
@@ -177,7 +178,7 @@ O cancelamento feito no botão da pulseira (Seção 4) chega ao celular como um 
 
 1. O celular da pessoa repassa o cancelamento à API, que confere a assinatura da pulseira e encerra o alerta como **falso alarme**.
 2. Só depois que a API aceita, o celular cala o aviso e manda aos responsáveis o SMS "ALERTA CANCELADO NA PULSEIRA". Se o SMS da queda ainda não tinha saído, ele nem é enviado. O celular não tem a chave da pulseira, e esperar a API impede que um `0x06` forjado cale uma queda de verdade; sem internet, o alerta continua valendo.
-3. Os responsáveis recebem o *push* "ALERTA CANCELADO PELA PULSEIRA", que para a sirene deles. No aplicativo, o alerta passa a aparecer como **Cancelado na pulseira**, no histórico, na página da pulseira e na tela do alerta, que explica que a própria pessoa segurou o botão e avisou que foi um falso alarme (Figura 13). Assim o responsável distingue esse caso de um falso alarme encerrado por outro responsável.
+3. Os responsáveis recebem o *push* "ALERTA CANCELADO PELA PULSEIRA", que para a sirene deles. No aplicativo, o alerta passa a aparecer como **Cancelado na pulseira**, no histórico, na página da pulseira e na tela do alerta, que explica que a própria pessoa segurou o botão e avisou que foi um falso alarme (Figura 14). Assim o responsável distingue esse caso de um falso alarme encerrado por outro responsável.
 
 <div align="center">
   <img src="./img/app/verificar.png" alt="Verificar este celular" width="23%">
@@ -203,6 +204,6 @@ O cancelamento feito no botão da pulseira (Seção 4) chega ao celular como um 
 #### 5.4 Testes realizados
 
 - **Testes automatizados**, sem celular nem pulseira: 45 do protocolo BLE, que leem os mesmos vetores de bytes gerados pela API; 61 do aplicativo, entre eles o cancelamento de ponta a ponta com rádio, fila e API simulados e o aviso de cancelamento na tela do responsável, lido de uma resposta real da API; e 40 da API, 8 deles do cancelamento (vetores de bytes, alerta aberto, alerta já encerrado, cancelamento repetido por outro celular, cancelamento sem alerta correspondente, assinatura forjada, virada da sequência e pedido sem o anúncio assinado).
-- **Telas no emulador**, contra a API local, para conferir cada tela das Figuras 11 a 13 nos dois papéis.
+- **Telas no emulador**, contra a API local, para conferir cada tela das Figuras 12 a 14 nos dois papéis.
 
 

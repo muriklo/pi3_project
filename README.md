@@ -47,8 +47,9 @@ O primeiro protótipo da Pulseira SysCare, apresentado na Figura 2, reúne na ca
 Na [Etapa 4](./etapa_4/README.md), o sistema foi testado de ponta a ponta e corrigido. A pulseira (Figura 3) recebeu uma nova placa de circuito impresso de dupla face, com conector para as baterias, e uma carcaça impressa em 3D adaptada a ela, com o botão e o LED na tampa. Segurar o botão por 3 segundos cancela um alerta de queda ou, quando não há queda, pede ajuda; o LED indica que a queda foi detectada.
 
 <div align="center">
-  <img src="./etapa_4/img/pulseira_final.png" alt="Pulseira SysCare montada, com o botão e o LED vermelho na tampa" width="35%">
-  <p>Figura 3 - Pulseira SysCare montada, com o botão e o LED na tampa</p>
+  <img src="./etapa_4/img/syscare_sem_tampa.png" alt="Pulseira SysCare aberta, mostrando a placa com o XIAO nRF52840 e o acelerômetro" width="70%">
+  <img src="./etapa_4/img/syscare_com_tampa.png" alt="Pulseira SysCare fechada, com o LED e o botão na tampa" width="70%">
+  <p>Figura 3 - Pulseira SysCare montada: aberta, com a placa à mostra, e fechada, com o LED e o botão na tampa</p>
 </div>
 
 O aplicativo (Figura 4) passou a ter um papel para cada celular. O celular que fica com quem usa a pulseira escuta os anúncios BLE, envia o alerta ao servidor e o SMS aos responsáveis e avisa em voz alta que o pedido de ajuda saiu. O celular do responsável recebe o *push*, toca a sirene e mostra quem caiu, quando e onde; se a pessoa cancelar o alerta na pulseira, ele aparece como **Cancelado na pulseira**. Os instaladores do aplicativo estão em [`etapa_4/software/app/apk`](./etapa_4/software/app/apk/README.md).
@@ -60,3 +61,7 @@ O aplicativo (Figura 4) passou a ter um papel para cada celular. O celular que f
   <img src="./etapa_4/img/app/alerta_cancelado.png" alt="Alerta cancelado na pulseira, no celular do responsável" width="23%">
   <p>Figura 4 - Aplicativo: escolha do papel do celular, Início no celular da pessoa, alerta de queda no celular do responsável e alerta cancelado na pulseira</p>
 </div>
+
+## Como testar
+
+Para experimentar o SysCare sem depender do servidor da equipe, siga o tutorial [Servidor local](./etapa_4/software/servidor_local/README.md). Ele mostra como rodar a API no seu computador, apontar o aplicativo para ela e gerar alertas com a pulseira ou, sem ela, simulados pelo computador.
